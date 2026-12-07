@@ -88,7 +88,15 @@ function AuthForm() {
 
   // Login con Google: redirige a Google y vuelve con la sesión.
   async function loginConGoogle() {
-    if (!supabaseEstaConfigurado) return;
+    if (!supabaseEstaConfigurado) {
+      toast.info(
+        "El acceso con Google aún no está habilitado en esta instalación. " +
+          "Configura NEXT_PUBLIC_SUPABASE_URL y NEXT_PUBLIC_SUPABASE_ANON_KEY " +
+          "en Front/.env.local (guía: docs/alcance-envio-pagos-auth.md).",
+        { duration: 8000 },
+      );
+      return;
+    }
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: {
@@ -282,41 +290,38 @@ function AuthForm() {
                   {loading ? "Conectando..." : "Entrar a la Sala"}
                 </button>
 
-                {/* Login con Google (gratis, vía Supabase) */}
-                {supabaseEstaConfigurado && (
-                  <>
-                    <div className="flex items-center gap-3">
-                      <span className="flex-1 h-px bg-stone-200" />
-                      <span className="font-mono text-[9px] uppercase tracking-widest text-stone-400">
-                        o
-                      </span>
-                      <span className="flex-1 h-px bg-stone-200" />
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => void loginConGoogle()}
-                      disabled={procesandoGoogle}
-                      className="w-full py-4 border border-stone-300 hover:border-stone-900
-                                 bg-white text-stone-800 text-xs uppercase tracking-widest font-mono
-                                 transition-colors rounded-none cursor-pointer disabled:opacity-60
-                                 flex items-center justify-center gap-3"
-                    >
-                      {procesandoGoogle ? (
-                        "Completando acceso…"
-                      ) : (
-                        <>
-                          <svg viewBox="0 0 24 24" className="w-4 h-4" aria-hidden="true">
-                            <path fill="#4285F4" d="M23.5 12.3c0-.9-.1-1.7-.2-2.5H12v4.8h6.4a5.5 5.5 0 0 1-2.4 3.6v3h3.9c2.2-2.1 3.6-5.2 3.6-8.9z" />
-                            <path fill="#34A853" d="M12 24c3.2 0 6-1.1 7.9-2.9l-3.9-3c-1.1.7-2.5 1.2-4 1.2a7 7 0 0 1-6.6-4.8H1.4v3.1A12 12 0 0 0 12 24z" />
-                            <path fill="#FBBC05" d="M5.4 14.5a7.2 7.2 0 0 1 0-4.9V6.5H1.4a12 12 0 0 0 0 11z" />
-                            <path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8L20 3.1A12 12 0 0 0 1.4 6.5l4 3.1A7 7 0 0 1 12 4.8z" />
-                          </svg>
-                          Continuar con Google
-                        </>
-                      )}
-                    </button>
-                  </>
-                )}
+                {/* Login con Google (gratis, vía Supabase) — siempre
+                    visible; si falta la configuración, el clic lo explica. */}
+                <div className="flex items-center gap-3">
+                  <span className="flex-1 h-px bg-stone-200" />
+                  <span className="font-mono text-[9px] uppercase tracking-widest text-stone-400">
+                    o
+                  </span>
+                  <span className="flex-1 h-px bg-stone-200" />
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void loginConGoogle()}
+                  disabled={procesandoGoogle}
+                  className="w-full py-4 border border-stone-300 hover:border-stone-900
+                             bg-white text-stone-800 text-xs uppercase tracking-widest font-mono
+                             transition-colors rounded-none cursor-pointer disabled:opacity-60
+                             flex items-center justify-center gap-3"
+                >
+                  {procesandoGoogle ? (
+                    "Completando acceso…"
+                  ) : (
+                    <>
+                      <svg viewBox="0 0 24 24" className="w-4 h-4" aria-hidden="true">
+                        <path fill="#4285F4" d="M23.5 12.3c0-.9-.1-1.7-.2-2.5H12v4.8h6.4a5.5 5.5 0 0 1-2.4 3.6v3h3.9c2.2-2.1 3.6-5.2 3.6-8.9z" />
+                        <path fill="#34A853" d="M12 24c3.2 0 6-1.1 7.9-2.9l-3.9-3c-1.1.7-2.5 1.2-4 1.2a7 7 0 0 1-6.6-4.8H1.4v3.1A12 12 0 0 0 12 24z" />
+                        <path fill="#FBBC05" d="M5.4 14.5a7.2 7.2 0 0 1 0-4.9V6.5H1.4a12 12 0 0 0 0 11z" />
+                        <path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8L20 3.1A12 12 0 0 0 1.4 6.5l4 3.1A7 7 0 0 1 12 4.8z" />
+                      </svg>
+                      Continuar con Google
+                    </>
+                  )}
+                </button>
               </motion.form>
             ) : (
               <motion.form

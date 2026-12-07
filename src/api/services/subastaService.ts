@@ -12,6 +12,10 @@ export interface FiltrosCatalogo {
   precioMin?: number;
   precioMax?: number;
   buscar?: string;
+  /** Filtro de ubicación: país al que se envía (las internacionales pasan). */
+  pais?: string;
+  /** Filtro de ubicación: código de región/departamento (requiere pais). */
+  region?: string;
   limit?: number;
   offset?: number;
 }
