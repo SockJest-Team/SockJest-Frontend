@@ -114,10 +114,12 @@ export function PagosView() {
                                  font-mono text-[11px] uppercase tracking-widest
                                  transition-colors"
                     >
-                      Pagar ahora
+                      Definir envío y pagar
                     </button>
                     <span className="text-[9px] font-mono uppercase tracking-widest text-stone-400">
-                      Tarjeta · PSE · Nequi
+                      {pago.pasarela === "Stripe"
+                        ? `Stripe · modo ${pago.modoPasarela ?? "test"}`
+                        : "Tarjeta · PSE · Nequi"}
                     </span>
                   </div>
                 </div>

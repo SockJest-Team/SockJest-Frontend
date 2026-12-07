@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ImagenConFallback } from "@/components/ui/ImagenConFallback";
 import { Countdown } from "@/components/ui/Countdown";
 import { EstadoBadge } from "./EstadoBadge";
+import { EtiquetaEnvio } from "./EtiquetaEnvio";
 import { formatearMoneda, formatearFecha } from "@/utils/formatters";
 import type { SubastaResumen } from "../types";
 
@@ -65,6 +66,15 @@ export function CardSubasta({ subasta }: { subasta: SubastaResumen }) {
             {formatearMoneda(subasta.precioBase)}
           </span>
         </div>
+
+        {/* Hasta dónde se puede enviar (para decidir si entrar o no) */}
+        {subasta.alcanceEnvio && (
+          <EtiquetaEnvio
+            alcanceEnvio={subasta.alcanceEnvio}
+            paisEnvio={subasta.paisEnvio}
+            zonasEnvio={subasta.zonasEnvio}
+          />
+        )}
 
         {enVivo && (
           <p

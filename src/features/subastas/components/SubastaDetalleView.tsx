@@ -22,6 +22,7 @@ import { formatearMoneda, formatearFechaHora } from "@/utils/formatters";
 import { calificacionService } from "@/api/services/calificacionService";
 import { PanelCalificacion } from "@/features/calificaciones/components/PanelCalificacion";
 import { EstadoBadge } from "./EstadoBadge";
+import { EtiquetaEnvio } from "./EtiquetaEnvio";
 import { SubastaPrivada } from "./SubastaPrivada";
 import type { SubastaDetalle } from "../types";
 
@@ -135,6 +136,22 @@ export function SubastaDetalleView() {
             <p className="text-stone-600 mt-4 font-light leading-relaxed">
               {s.descripcion ?? "Sin descripción proporcionada."}
             </p>
+
+            {/* Alcance de envío: hasta dónde se puede recibir este lote */}
+            <div className="mt-5 space-y-2">
+              <EtiquetaEnvio
+                alcanceEnvio={s.alcanceEnvio?.alcance}
+                paisEnvio={s.alcanceEnvio?.pais}
+                zonasEnvio={s.alcanceEnvio?.zonas}
+              />
+              {s.alcanceEnvio?.alcance === "NacionalRegiones" &&
+                s.alcanceEnvio.zonas.length > 0 && (
+                  <p className="text-xs text-stone-500 font-light leading-relaxed">
+                    Zonas de envío:{" "}
+                    {s.alcanceEnvio.zonas.map((z) => z.nombre).join(" · ")}
+                  </p>
+                )}
+            </div>
           </div>
 
           <div className="p-6 md:p-8 bg-stone-50 border border-stone-200 rounded-2xl flex flex-col sm:flex-row items-center justify-between gap-6">

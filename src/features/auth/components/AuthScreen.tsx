@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -8,7 +8,10 @@ import { useAuthStore } from "@/store/authStore";
 import { toast } from "sonner";
 import { obtenerMensajeError } from "@/utils/helpers/error-messages";
 import { authService } from "@/api/services/authService";
+import { axiosClient } from "@/api/config/axiosClient";
 import { useQueryClient } from "@tanstack/react-query";
+import { supabase, supabaseEstaConfigurado } from "@/lib/supabaseCliente";
+import { RecuperarContrasenaModal } from "./RecuperarContrasenaModal";
 
 function AuthForm() {
   const searchParams = useSearchParams();
@@ -17,8 +20,87 @@ function AuthForm() {
   const login = useAuthStore((state) => state.login);
   const queryClient = useQueryClient();
   const [loading, setLoading] = useState(false);
+  const [procesandoGoogle, setProcesandoGoogle] = useState(false);
+  const [recuperando, setRecuperando] = useState(false);
 
   const isLogin = mode !== "register";
+
+  // -----------------------------------------------------------------
+  // Callback del login con Google: Supabase vuelve a /auth con la sesión
+  // en la URL. La leemos, guardamos los tokens en el authStore (igual que
+  // el login normal) y sincronizamos el perfil (crea la fila `usuarios`
+  // con rol Comprador si es la primera vez con Google).
+  // -----------------------------------------------------------------
+  useEffect(() => {
+    if (!supabaseEstaConfigurado) return;
+
+    let vivo = true;
+    (async () => {
+      const { data } = await supabase.auth.getSession();
+      const sesion = data.session;
+      if (!vivo || !sesion) return;
+      if (useAuthStore.getState().accessToken) return; // ya había sesión
+
+      setProcesandoGoogle(true);
+      try {
+        login(
+          {
+            id: sesion.user.id,
+            nombre: (sesion.user.user_metadata?.full_name as string) ?? "",
+            email: sesion.user.email ?? "",
+            roles: [],
+          },
+          sesion.access_token,
+          sesion.refresh_token,
+        );
+
+        // Crea el perfil si es el primer login social y trae los roles.
+        const { data: sincronizado } = await axiosClient.post<{
+          user: { id: string; nombre: string; email: string; roles: string[] };
+        }>("/auth/sincronizar-oauth");
+        if (sincronizado?.user) {
+          login(
+            {
+              id: sincronizado.user.id,
+              nombre: sincronizado.user.nombre,
+              email: sincronizado.user.email,
+              roles: sincronizado.user.roles,
+            },
+            sesion.access_token,
+            sesion.refresh_token,
+          );
+        }
+
+        queryClient.clear();
+        toast.success("Sesión iniciada con Google");
+        router.push("/");
+      } catch (e) {
+        toast.error(obtenerMensajeError(e));
+      } finally {
+        if (vivo) setProcesandoGoogle(false);
+      }
+    })();
+
+    return () => {
+      vivo = false;
+    };
+  }, [login, queryClient, router]);
+
+  // Login con Google: redirige a Google y vuelve con la sesión.
+  async function loginConGoogle() {
+    if (!supabaseEstaConfigurado) return;
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: {
+        redirectTo: `${window.location.origin}/auth?mode=login`,
+      },
+    });
+    if (error) {
+      toast.error(
+        "No se pudo iniciar el login con Google. Verifica que el proveedor esté habilitado en Supabase.",
+      );
+    }
+  }
 
   const toggleMode = () => {
     const novoEstado = !isLogin;
@@ -179,13 +261,62 @@ function AuthForm() {
                     />
                   </div>
                 </div>
+
+                {/* Recuperación de contraseña con OTP */}
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    onClick={() => setRecuperando(true)}
+                    className="text-[11px] font-mono uppercase tracking-widest text-stone-400
+                               hover:text-stone-900 underline underline-offset-4 transition-colors cursor-pointer"
+                  >
+                    ¿Olvidaste tu contraseña?
+                  </button>
+                </div>
+
                 <button
                   type="submit"
-                  disabled={loading}
+                  disabled={loading || procesandoGoogle}
                   className="w-full py-4 bg-stone-900 hover:bg-stone-800 text-white text-xs uppercase tracking-widest font-mono transition-colors rounded-none cursor-pointer disabled:opacity-50"
                 >
                   {loading ? "Conectando..." : "Entrar a la Sala"}
                 </button>
+
+                {/* Login con Google (gratis, vía Supabase) */}
+                {supabaseEstaConfigurado && (
+                  <>
+                    <div className="flex items-center gap-3">
+                      <span className="flex-1 h-px bg-stone-200" />
+                      <span className="font-mono text-[9px] uppercase tracking-widest text-stone-400">
+                        o
+                      </span>
+                      <span className="flex-1 h-px bg-stone-200" />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => void loginConGoogle()}
+                      disabled={procesandoGoogle}
+                      className="w-full py-4 border border-stone-300 hover:border-stone-900
+                                 bg-white text-stone-800 text-xs uppercase tracking-widest font-mono
+                                 transition-colors rounded-none cursor-pointer disabled:opacity-60
+                                 flex items-center justify-center gap-3"
+                    >
+                      {procesandoGoogle ? (
+                        "Completando acceso…"
+                      ) : (
+                        <>
+                          <svg viewBox="0 0 24 24" className="w-4 h-4" aria-hidden="true">
+                            <path fill="#4285F4" d="M23.5 12.3c0-.9-.1-1.7-.2-2.5H12v4.8h6.4a5.5 5.5 0 0 1-2.4 3.6v3h3.9c2.2-2.1 3.6-5.2 3.6-8.9z" />
+                            <path fill="#34A853" d="M12 24c3.2 0 6-1.1 7.9-2.9l-3.9-3c-1.1.7-2.5 1.2-4 1.2a7 7 0 0 1-6.6-4.8H1.4v3.1A12 12 0 0 0 12 24z" />
+                            <path fill="#FBBC05" d="M5.4 14.5a7.2 7.2 0 0 1 0-4.9V6.5H1.4a12 12 0 0 0 0 11z" />
+                            <path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8L20 3.1A12 12 0 0 0 1.4 6.5l4 3.1A7 7 0 0 1 12 4.8z" />
+                          </svg>
+                          Continuar con Google
+                        </>
+                      )}
+                    </button>
+                  </>
+                )}
               </motion.form>
             ) : (
               <motion.form
@@ -306,6 +437,11 @@ function AuthForm() {
           </AnimatePresence>
         </div>
       </div>
+
+      <RecuperarContrasenaModal
+        abierta={recuperando}
+        onCerrar={() => setRecuperando(false)}
+      />
     </div>
   );
 }

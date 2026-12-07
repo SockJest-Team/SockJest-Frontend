@@ -32,6 +32,9 @@ export interface SubastaResumen {
   descripcion?: string | null;
   incrementoMinimoPct?: string;
   idSubastador?: { idUsuario: string; nombreCompleto: string } | null;
+  alcanceEnvio?: TipoAlcanceEnvio;
+  paisEnvio?: string | null;
+  zonasEnvio?: { tipo: "Region" | "Ciudad"; codigo: string; nombre: string }[];
 }
 
 export interface SubastaDetalle {
@@ -51,12 +54,96 @@ export interface SubastaDetalle {
   imagenes: { idImagen: string; url: string; esPrincipal: boolean }[];
   subastador: { id: string | null; nombre: string; correo: string };
   esGanador?: boolean;
+  alcanceEnvio: AlcanceEnvioSubasta;
 }
 
 export interface RespuestaDetalle {
   bloqueada: boolean;
   titulo?: string;
   subasta?: SubastaDetalle;
+}
+
+/**
+ * Ubicación de envío tal como va en el PAYLOAD al backend.
+ * El país es el mínimo obligatorio; el resto da exactitud al envío.
+ */
+export interface UbicacionEnvio {
+  pais: string;
+  region?: string;
+  ciudad?: string;
+  direccion?: string;
+  latitud?: number;
+  longitud?: number;
+  radioCoberturaKm?: number;
+}
+
+/**
+ * Estado de la ubicación dentro del formulario de creación:
+ * todo opcional porque el usuario la llena a su ritmo
+ * (el schema exige país si tocó cualquier campo).
+ */
+export interface UbicacionEnvioForm {
+  pais?: string;
+  region?: string;
+  ciudad?: string;
+  direccion?: string;
+  latitud?: number;
+  longitud?: number;
+  radioCoberturaKm?: number;
+}
+
+// ---------------------------------------------------------------------------
+// Alcance de envío (sustituye a la ubicación puntual en la creación)
+// ---------------------------------------------------------------------------
+
+export type TipoAlcanceEnvio =
+  | "Internacional"
+  | "NacionalTodo"
+  | "NacionalRegiones";
+
+/** Zona permitida: una región (departamento) o una ciudad concreta. */
+export interface ZonaEnvio {
+  tipo: "Region" | "Ciudad";
+  /** Region: código (p.ej. "ANT") · Ciudad: "ANT:Medellín". */
+  codigo: string;
+  /** Etiqueta visible (p.ej. "Antioquia" / "Medellín (Antioquia)"). */
+  nombre: string;
+  lat?: number;
+  lng?: number;
+}
+
+/** Alcance tal como va en el PAYLOAD al backend. */
+export interface AlcanceEnvio {
+  alcance: TipoAlcanceEnvio;
+  pais?: string;
+  zonas?: ZonaEnvio[];
+}
+
+/** Alcance dentro del formulario (todo lo llena el usuario a su ritmo). */
+export interface AlcanceEnvioForm {
+  alcance: TipoAlcanceEnvio;
+  pais?: string;
+  zonas: ZonaEnvio[];
+}
+
+/** Alcance de una subasta ya creada (viene del backend). */
+export interface AlcanceEnvioSubasta {
+  alcance: TipoAlcanceEnvio;
+  pais: string | null;
+  zonas: { tipo: "Region" | "Ciudad"; codigo: string; nombre: string; lat: number | null; lng: number | null }[];
+}
+
+/** Envío definido por el ganador de una subasta. */
+export interface EnvioPedido {
+  idEnvio: string;
+  idSubasta: string;
+  pais: string;
+  regionCodigo: string;
+  regionNombre: string;
+  ciudad: string;
+  direccion: string;
+  estado: string;
+  fechaDefinicion: string;
 }
 
 export interface PayloadCrearSubasta {
@@ -72,6 +159,7 @@ export interface PayloadCrearSubasta {
   esPrivada?: boolean;
   requiereReserva?: boolean;
   imagenes?: string[];
+  alcanceEnvio?: AlcanceEnvio;
 }
 
 export interface ResultadoVerificacionImagen {

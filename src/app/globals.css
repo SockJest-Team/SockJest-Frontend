@@ -27,3 +27,19 @@ body {
     display: none;
   }
 }
+
+/* ---------------------------------------------------------------------------
+ * FIX DEL MAPA SOBRE LA DASHBOARD (z-index).
+ *
+ * Leaflet pinta sus paneles internos (tiles, marcadores, popups) con
+ * z-index 400–700. Si el contenedor del mapa no crea su propio contexto
+ * de apilado, esos z-index "escapan" y compiten globalmente: al hacer
+ * scroll, el mapa se pone ENCIMA de la navbar (z-50) y de los botones
+ * de la dashboard. `isolation: isolate` + `z-index: 0` encierran TODO
+ * el subárbol del mapa en un contexto local: el mapa ya nunca tapa
+ * elementos con z-index mayor o igual (navbar, dropdowns, modales).
+ * ------------------------------------------------------------------------- */
+.leaflet-container {
+  isolation: isolate;
+  z-index: 0;
+}

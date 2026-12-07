@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useForm, useWatch } from "react-hook-form";
+import { useForm, useWatch, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { motion } from "motion/react";
@@ -15,11 +15,13 @@ import { useCategorias } from "../hooks/useCategorias";
 import { useCrearSubasta } from "../hooks/useCrearSubasta";
 import {
   crearSubastaSchema,
+  normalizarAlcanceEnvio,
   type CrearSubastaForm,
   type CrearSubastaInput,
 } from "../schemas/crearSubastaSchema";
-import type { Categoria } from "../types";
+import type { Categoria, ZonaEnvio } from "../types";
 import { ImageInput } from "./ImageInput";
+import { AlcanceEnvioPicker } from "./AlcanceEnvioPicker";
 
 const MAX_IMAGENES = 5;
 const PASOS = ["Datos generales", "Imágenes", "Revisión final"] as const;
@@ -65,10 +67,16 @@ export function CrearSubastaView() {
       limiteUsuariosConcurrentes: 2,
       esPrivada: false,
       requiereReserva: false,
+      alcanceEnvio: { alcance: "NacionalTodo", zonas: [] },
     },
   });
 
   const valoresWatch = useWatch({ control });
+
+  const errorAlcance =
+    errors.alcanceEnvio?.pais?.message ??
+    errors.alcanceEnvio?.zonas?.message ??
+    errors.alcanceEnvio?.alcance?.message;
 
   const valores = {
     titulo: valoresWatch.titulo ?? "",
@@ -82,11 +90,20 @@ export function CrearSubastaView() {
       Number(valoresWatch.limiteUsuariosConcurrentes ?? 2) || 2,
     esPrivada: valoresWatch.esPrivada ?? false,
     requiereReserva: valoresWatch.requiereReserva ?? false,
+    alcanceEnvio: valoresWatch.alcanceEnvio
+      ? {
+          alcance: valoresWatch.alcanceEnvio.alcance ?? "NacionalTodo",
+          pais: valoresWatch.alcanceEnvio.pais,
+          // useWatch devuelve DeepPartial; las zonas que mete el picker
+          // siempre traen tipo/codigo/nombre completos.
+          zonas: (valoresWatch.alcanceEnvio.zonas ?? []) as ZonaEnvio[],
+        }
+      : undefined,
   };
 
   async function avanzar() {
     if (paso === 0) {
-      const valido = await trigger([...CAMPOS_PASO_DATOS]);
+      const valido = await trigger([...CAMPOS_PASO_DATOS, "alcanceEnvio"]);
       if (!valido) return;
     }
     setPaso((p) => Math.min(p + 1, PASOS.length - 1));
@@ -105,6 +122,7 @@ export function CrearSubastaView() {
             ? 2
             : datos.limiteUsuariosConcurrentes,
         imagenes: imagenes.length ? imagenes : undefined,
+        alcanceEnvio: normalizarAlcanceEnvio(datos.alcanceEnvio),
       });
       toast.success(
         "Lote enviado. Un administrador lo revisará antes de publicarlo.",
@@ -314,6 +332,23 @@ export function CrearSubastaView() {
                 )}
               </Campo>
 
+              {/* Alcance de envío: internacional / nacional / por regiones */}
+              <Controller
+                control={control}
+                name="alcanceEnvio"
+                render={({ field }) => (
+                  <AlcanceEnvioPicker
+                    value={
+                      field.value
+                        ? { ...field.value, zonas: field.value.zonas ?? [] }
+                        : { alcance: "NacionalTodo", zonas: [] }
+                    }
+                    onChange={field.onChange}
+                    error={errorAlcance}
+                  />
+                )}
+              />
+
               <div className="space-y-3 pt-4 border-t border-stone-100">
                 <label className="flex items-center gap-3 text-sm text-stone-700 cursor-pointer">
                   <input
@@ -466,7 +501,13 @@ function PasoResumen({
   imagenes,
   categorias,
 }: {
-  valores: Partial<CrearSubastaForm>;
+  valores: Omit<Partial<CrearSubastaInput>, "alcanceEnvio"> & {
+    alcanceEnvio?: {
+      alcance: "Internacional" | "NacionalTodo" | "NacionalRegiones";
+      pais?: string;
+      zonas: { tipo: "Region" | "Ciudad"; codigo: string; nombre: string; lat?: number; lng?: number }[];
+    };
+  };
   imagenes: string[];
   categorias: Categoria[];
 }) {
@@ -475,11 +516,23 @@ function PasoResumen({
   );
 
   const limite = valores.limiteUsuariosConcurrentes ?? 2;
+  const alcance = valores.alcanceEnvio;
+
+  const resumenEnvio =
+    !alcance || alcance.alcance === "Internacional"
+      ? "Internacional (cualquier país)"
+      : alcance.alcance === "NacionalTodo"
+        ? `${alcance.pais ?? "—"} · todo el país`
+        : `${alcance.pais ?? "—"} · ${alcance.zonas?.length ?? 0} zona(s)`;
+
+  const nombresZonas = (alcance?.zonas ?? [])
+    .map((z) => z.nombre)
+    .join(", ");
 
   const filas: [string, string][] = [
     ["Título", valores.titulo ?? "—"],
     ["Categoría", categoria?.nombre ?? "—"],
-    ["Precio base", formatearMoneda(valores.precioBase ?? 0)],
+    ["Precio base", formatearMoneda(Number(valores.precioBase ?? 0) || 0)],
     [
       "Incremento mínimo",
       valores.incrementoMinimoPct ? `${valores.incrementoMinimoPct}%` : "—",
@@ -493,6 +546,7 @@ function PasoResumen({
     ["Imágenes", `${imagenes.length} verificada(s)`],
     ["Tipo", valores.esPrivada ? "Privada" : "Pública"],
     ["Reserva", valores.requiereReserva ? "Requerida" : "No requerida"],
+    ["Envío", resumenEnvio],
   ];
 
   return (
@@ -526,6 +580,17 @@ function PasoResumen({
           </div>
         ))}
       </dl>
+
+      {alcance?.alcance === "NacionalRegiones" && nombresZonas && (
+        <div className="bg-stone-50 border border-stone-200 p-4">
+          <p className="text-[10px] font-mono uppercase tracking-widest text-stone-400 mb-2">
+            Zonas de envío
+          </p>
+          <p className="text-sm text-stone-700 font-light leading-relaxed">
+            {nombresZonas}
+          </p>
+        </div>
+      )}
 
       <p
         className="text-xs text-amber-700 bg-amber-50 border-l-2 border-amber-600

@@ -1,5 +1,6 @@
 import { axiosClient } from "../config/axiosClient";
 import type {
+  EnvioPedido,
   PayloadCrearSubasta,
   RespuestaDetalle,
   ResultadoVerificacionImagen,
@@ -25,6 +26,18 @@ export interface RespuestaCancelacion {
   cancelada: boolean;
   mensaje: string;
 }
+
+export interface PayloadDefinirEnvio {
+  pais: string;
+  regionCodigo: string;
+  regionNombre: string;
+  ciudad: string;
+  direccion: string;
+}
+
+export type RespuestaEnvio =
+  | { definido: false }
+  | { definido: true; envio: EnvioPedido };
 
 export const subastaService = {
   getAll: async (filtros: FiltrosCatalogo = {}): Promise<SubastaResumen[]> => {
@@ -96,6 +109,23 @@ export const subastaService = {
     const { data } = await axiosClient.patch(
       `/subastas/${idSubasta}/rechazar`,
       { motivo },
+    );
+    return data;
+  },
+
+  /** El ganador define dónde recibir el lote (el backend valida el alcance). */
+  definirEnvio: async (idSubasta: string, envio: PayloadDefinirEnvio) => {
+    const { data } = await axiosClient.post<EnvioPedido>(
+      `/subastas/${idSubasta}/envio`,
+      envio,
+    );
+    return data;
+  },
+
+  /** Consulta el envío definido de una subasta (ganador o subastador). */
+  obtenerEnvio: async (idSubasta: string): Promise<RespuestaEnvio> => {
+    const { data } = await axiosClient.get<RespuestaEnvio>(
+      `/subastas/${idSubasta}/envio`,
     );
     return data;
   },
