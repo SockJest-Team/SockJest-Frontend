@@ -1,17 +1,5 @@
 "use client";
 
-/**
- * RecuperarContrasenaModal — recuperación con OTP (código de 6 dígitos).
- *
- * Paso 1: pides el código → POST /auth/recuperar-contrasena (el backend
- *         genera el código con Supabase y lo envía por correo).
- * Paso 2: escribes el código + la nueva contraseña → se verifica con
- *         Supabase (verifyOTP tipo "recovery") y se cambia (updateUser).
- *
- * El código lo verifica SUPABASE, no nosotros: no viaja ninguna contraseña
- * por nuestros endpoints.
- */
-
 import { useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { toast } from "sonner";
@@ -80,7 +68,7 @@ export function RecuperarContrasenaModal({
 
     setEnviando(true);
     try {
-      // 1) Verificar el código OTP contra Supabase (tipo "recovery").
+
       const { data, error } = await supabase.auth.verifyOtp({
         email: correo,
         token: codigo.trim(),
@@ -95,7 +83,6 @@ export function RecuperarContrasenaModal({
         return;
       }
 
-      // 2) Con la sesión temporal del OTP, cambiar la contraseña.
       const { error: errorCambio } = await supabase.auth.updateUser({
         password: nuevaContrasena,
       });

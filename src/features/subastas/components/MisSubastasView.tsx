@@ -41,7 +41,7 @@ export function MisSubastasView() {
 
   return (
     <div className="min-h-screen bg-[#F9F8F6] text-stone-900 selection:bg-stone-900 selection:text-white">
-      {/* Cabecera Editorial — mismo patrón de la home */}
+
       <section className="pt-20 pb-12 px-6 max-w-7xl mx-auto border-b border-stone-200">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-8">
           <motion.div
@@ -78,7 +78,6 @@ export function MisSubastasView() {
         </div>
       </section>
 
-      {/* Strip de estadísticas rápidas */}
       <section className="max-w-7xl mx-auto px-6 py-8 border-b border-stone-200 bg-white shadow-xs">
         <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
           {[
@@ -99,7 +98,6 @@ export function MisSubastasView() {
         </div>
       </section>
 
-      {/* Pills de filtro por estado */}
       <section className="max-w-7xl mx-auto px-6 py-6">
         <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-none">
           {FILTROS.map((f) => (
@@ -118,7 +116,6 @@ export function MisSubastasView() {
         </div>
       </section>
 
-      {/* Grid de lotes */}
       <main className="max-w-7xl mx-auto px-6 pb-20">
         {isError && (
           <div className="text-center py-16 border border-dashed border-stone-300">

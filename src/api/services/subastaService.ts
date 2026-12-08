@@ -12,9 +12,9 @@ export interface FiltrosCatalogo {
   precioMin?: number;
   precioMax?: number;
   buscar?: string;
-  /** Filtro de ubicación: país al que se envía (las internacionales pasan). */
+
   pais?: string;
-  /** Filtro de ubicación: código de región/departamento (requiere pais). */
+
   region?: string;
   limit?: number;
   offset?: number;
@@ -117,7 +117,6 @@ export const subastaService = {
     return data;
   },
 
-  /** El ganador define dónde recibir el lote (el backend valida el alcance). */
   definirEnvio: async (idSubasta: string, envio: PayloadDefinirEnvio) => {
     const { data } = await axiosClient.post<EnvioPedido>(
       `/subastas/${idSubasta}/envio`,
@@ -126,7 +125,6 @@ export const subastaService = {
     return data;
   },
 
-  /** Consulta el envío definido de una subasta (ganador o subastador). */
   obtenerEnvio: async (idSubasta: string): Promise<RespuestaEnvio> => {
     const { data } = await axiosClient.get<RespuestaEnvio>(
       `/subastas/${idSubasta}/envio`,

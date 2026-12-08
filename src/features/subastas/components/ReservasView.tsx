@@ -37,7 +37,7 @@ export function ReservasView() {
       </section>
 
       <main className="max-w-5xl mx-auto px-6 py-12 space-y-10">
-        {/* Invitar comprador por correo (acceso inmediato) */}
+
         <InvitarComprador />
 
         {isPending && (

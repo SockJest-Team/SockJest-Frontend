@@ -1,18 +1,5 @@
 "use client";
 
-/**
- * StripePagoStep — el formulario de pago REAL con Stripe.
- *
- * La tarjeta nunca pasa por nuestros servidores: el Payment Element la
- * recoge directamente contra Stripe y aquí solo se confirma el intento y
- * se verifica el resultado con el backend (que es quien marca el pago
- * como Pagado tras comprobarlo con la llave secreta).
- *
- * El badge MODO PRUEBAS / REAL depende de la key configurada en el
- * backend (sk_test_… / sk_live_…): con tarjetas de test no se mueve
- * dinero real; con la key live sí se cobra de verdad.
- */
-
 import { useMemo, useState } from "react";
 import { loadStripe, type Stripe } from "@stripe/stripe-js";
 import {
@@ -79,7 +66,7 @@ function FormularioStripe({
           setFallo(verificacion.mensaje);
         }
       } else {
-        // Aún requiere acción u otro estado: verificar desde el backend.
+
         const verificacion = await pagoService.verificarStripe(idPago);
         if (verificacion.pagado) {
           onExito(verificacion.mensaje ?? "¡Pago confirmado!");

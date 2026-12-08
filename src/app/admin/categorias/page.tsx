@@ -67,7 +67,6 @@ export default function AdminCategoriasPage() {
         Gestión de Categorías
       </h1>
 
-      {/* Crear */}
       <section className="bg-white border border-stone-200 rounded-3xl p-6 shadow-sm space-y-3">
         <h2 className="text-xs font-mono uppercase tracking-widest text-stone-500">
           Nueva categoría
@@ -104,7 +103,6 @@ export default function AdminCategoriasPage() {
         </div>
       </section>
 
-      {/* Lista */}
       <section className="bg-white border border-stone-200 rounded-3xl shadow-sm divide-y divide-stone-100">
         {isPending && <p className="p-6 text-stone-400">Cargando…</p>}
         {categorias?.map((c) => (
@@ -171,7 +169,6 @@ export default function AdminCategoriasPage() {
         )}
       </section>
 
-      {/* modal de confirmacion*/}
       <ConfirmacionModal
         abierto={categoriaAEliminar !== null}
         titulo="¿Eliminar categoría?"

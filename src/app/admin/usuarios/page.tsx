@@ -120,7 +120,6 @@ export default function AdminUsuariosPage() {
         )}
       </div>
 
-      {/* confirmacion modal*/}
       <ConfirmacionModal
         abierto={usuarioAEliminar !== null}
         titulo="¿Eliminar usuario?"

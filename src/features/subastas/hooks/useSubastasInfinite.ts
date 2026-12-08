@@ -8,9 +8,9 @@ export interface FiltrosFormulario {
   categoria: string;
   precioMin?: number;
   precioMax?: number;
-  /** País de envío para filtrar ("todas" = sin filtro). */
+
   pais: string;
-  /** Región/departamento de envío ("todas" = sin filtro; requiere pais). */
+
   region: string;
 }
 

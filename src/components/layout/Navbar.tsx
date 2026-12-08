@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuthStore } from "@/store/authStore";
+import { supabase } from "@/lib/supabaseCliente";
 import { CampanaNotificaciones } from "@/components/layout/CampanaNotificaciones";
 import { useQueryClient } from "@tanstack/react-query";
 
@@ -86,6 +87,10 @@ export function Navbar() {
       const { authService } = await import("@/api/services/authService");
       await authService.logout();
     } catch {}
+
+    try {
+      await supabase.auth.signOut();
+    } catch {}
     logout();
     queryClient.clear();
     router.push("/");
@@ -101,7 +106,6 @@ export function Navbar() {
           </span>
         </Link>
 
-        {/* Desktop */}
         <nav className="hidden md:flex items-center gap-5 lg:gap-7">
           {links.map((l) => (
             <Link key={l.href} href={l.href} className={clases(activo(l))}>
@@ -142,7 +146,6 @@ export function Navbar() {
             </div>
           )}
 
-          {/* Hamburguesa móvil */}
           <button
             onClick={() => setMenuAbierto((v) => !v)}
             aria-label="Menú"
@@ -167,7 +170,6 @@ export function Navbar() {
         </div>
       </div>
 
-      {/* Panel móvil */}
       {menuAbierto && (
         <nav className="md:hidden border-t border-stone-200 bg-white px-6 py-4 flex flex-col gap-1">
           {links.map((l) => (

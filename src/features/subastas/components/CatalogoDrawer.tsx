@@ -25,7 +25,7 @@ export function CatalogoDrawer({ abierto, onCerrar }: PropsCatalogoDrawer) {
     <AnimatePresence>
       {abierto && (
         <>
-          {/* Overlay */}
+
           <motion.div
             key="overlay"
             initial={{ opacity: 0 }}
@@ -35,7 +35,6 @@ export function CatalogoDrawer({ abierto, onCerrar }: PropsCatalogoDrawer) {
             className="fixed inset-0 bg-stone-900/40 z-40"
           />
 
-          {/* Panel lateral */}
           <motion.aside
             key="panel"
             initial={{ x: "100%" }}

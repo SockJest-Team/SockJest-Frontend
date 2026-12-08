@@ -3,6 +3,8 @@ import type { ApiErrorBody } from "@/types/api.types";
 const MENSAJES_POR_CODIGO: Record<string, string> = {
   ERROR_INESPERADO: "Algo salió inesperado. Intenta de nuevo en unos momentos.",
   DATOS_INVALIDOS: "Revisa los datos del formulario.",
+  DEMASIADAS_SOLICITUDES:
+    "Estás haciendo muchas acciones seguidas. Espera un momento e inténtalo otra vez.",
   CORREO_REGISTRADO: "Este correo ya tiene una cuenta. Intenta iniciar sesión.",
   CREDENCIALES_INVALIDAS:
     "Correo o contraseña incorrectos. Verifica e intenta de nuevo.",
@@ -33,7 +35,8 @@ const MENSAJES_POR_CODIGO: Record<string, string> = {
   ERROR_SUBIDA: "No pudimos guardar la imagen. Intenta de nuevo.",
   SALA_LLENA: "La sala alcanzó su límite de usuarios. Intenta más tarde.",
   PAGO_NO_ENCONTRADO: "Este pago no existe.",
-  PAGO_NO_PROPIO: "Este pago pertenece a otro usuario.",
+  PAGO_NO_PROPIO:
+    "Este pago pertenece a otro usuario. Inicia sesión con la cuenta que ganó la subasta para pagarlo.",
   PAGO_YA_PROCESADO: "Este pago ya fue procesado exitosamente.",
   PAGO_VENCIDO:
     "El plazo de 48 horas expiró. El lote pasa al siguiente postor.",
@@ -55,6 +58,7 @@ const MENSAJES_POR_STATUS: Record<number, string> = {
   404: "No encontramos lo que buscabas.",
   409: "Hubo un conflicto con los datos. Refresca e intenta otra vez.",
   413: "El archivo es demasiado grande.",
+  429: "Hiciste demasiadas peticiones seguidas. Espera un minuto e inténtalo otra vez.",
   500: "El servidor tuvo un problema. Intenta en unos momentos.",
 };
 

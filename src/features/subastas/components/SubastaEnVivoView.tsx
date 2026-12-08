@@ -191,7 +191,6 @@ export function SubastaEnVivoView() {
               </div>
             )}
 
-            {/*Panel de acceso controlado */}
             {requiereAcceso &&
               user &&
               !esDueño &&

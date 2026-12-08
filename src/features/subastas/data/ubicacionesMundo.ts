@@ -1,31 +1,3 @@
-/**
- * Datos mundiales de ubicaciones para el LocationPicker de subastas.
- *
- * Fuente: volcado offline de `country-state-city` (GeoNames) convertido a
- * JSON compacto en `public/data/ubicaciones/`:
- *   - paises.json            (250 países: iso, nombre ES, bandera, centro, zoom)
- *   - regiones.json          (divisiones de primer nivel de todos los países)
- *   - ciudades/{ISO2}.json   (municipios/pueblos de cada país, con coordenadas)
- *
- * Los archivos se piden al mismo origen (CSP 'self'), son estáticos e
- * inmutables, y se cachean por módulo: cada país se descarga una sola vez
- * por sesión y regiones.json se comparte entre todos los países.
- *
- * HARDENING (por qué es difícil de explotar en silencio):
- *  - Nada se ejecuta: los archivos se leen con fetch + JSON.parse (no hay
- *    eval, ni scripts remotos, ni HTML inyectado — React solo pinta texto).
- *  - Todo dato se VALIDA en carga: forma de cada entrada, tipos, longitudes
- *    y rangos (lat −90..90, lng −180..180, zoom 2..12). Una entrada corrupta
- *    o inyectada se descarta en vez de renderizarse.
- *  - LÍMITES de tamaño: se acota el número de entradas aceptadas por
- *    archivo, de modo que un JSON manipulado (p.ej. 10⁶ de filas) no pueda
- *    congelar la página.
- *  - ISO sanitizado: las rutas se construyen solo con códigos de 2 letras
- *    mayúsculas (sin path traversal posible).
- *
- * Es un módulo puro (sin React): loaders + tipos.
- */
-
 export interface PaisMundo {
   iso: string;
   nombre: string;
@@ -52,15 +24,11 @@ export interface CiudadMundo {
 
 const BASE_DATOS = "/data/ubicaciones";
 
-// --- Validación defensiva -----------------------------------------------
-// Valores reales del dataset: 250 países, ≤ 57 regiones/país (US), ≤ 19.821
-// ciudades/país (US). Los topes quedan holgados pero acotan cualquier
-// payload manipulado.
 const MAX_PAISES = 400;
 const MAX_REGIONES = 2000;
 const MAX_CIUDADES = 30000;
-const NOMBRE_MAX = 200; // caracteres
-const CODIGO_MAX = 10; // códigos de región GeoNames (p.ej. "ANT")
+const NOMBRE_MAX = 200;
+const CODIGO_MAX = 10;
 const RE_ISO = /^[A-Z]{2}$/;
 
 function esNumero(v: unknown): v is number {
@@ -118,7 +86,6 @@ function parseCiudad(entrada: unknown): CiudadMundo | undefined {
   };
 }
 
-/** Aplica el parser a cada entrada descartando las inválidas y acota el total. */
 function filtrarValidas<T>(crudos: unknown[], tope: number, parse: (e: unknown) => T | undefined): T[] {
   const salida: T[] = [];
   for (const crudo of crudos) {
@@ -129,10 +96,6 @@ function filtrarValidas<T>(crudos: unknown[], tope: number, parse: (e: unknown) 
   return salida;
 }
 
-// --- Loaders con caché de módulo -----------------------------------------
-// Datos estáticos e inmutables: una promesa por archivo evita repeticiones
-// (regiones.json se descarga UNA vez aunque cambies de país varias veces).
-
 const cachePaises = new Map<string, Promise<unknown>>();
 const cacheRegiones = new Map<string, Promise<unknown>>();
 const cacheCiudades = new Map<string, Promise<unknown>>();
@@ -140,7 +103,7 @@ const cacheCiudades = new Map<string, Promise<unknown>>();
 async function pedir(ruta: string): Promise<unknown> {
   const res = await fetch(ruta, { headers: { Accept: "application/json" } });
   if (!res.ok) throw new Error(`No se pudo cargar ${ruta} (HTTP ${res.status})`);
-  return res.json(); // JSON.parse lanza si no es JSON: nunca se evalúa nada
+  return res.json();
 }
 
 function unaVez<T>(
@@ -151,14 +114,13 @@ function unaVez<T>(
   const existente = cache.get(clave);
   if (existente) return existente as Promise<T>;
   const promesa = cargar().catch((e) => {
-    cache.delete(clave); // reintento posible en el próximo uso
+    cache.delete(clave);
     throw e;
   });
   cache.set(clave, promesa);
   return promesa;
 }
 
-/** regiones.json compartido: una única descarga para todos los países. */
 let promesaRegionesGlobales: Promise<Record<string, unknown>> | null = null;
 
 function todasLasRegiones(): Promise<Record<string, unknown>> {
@@ -171,14 +133,13 @@ function todasLasRegiones(): Promise<Record<string, unknown>> {
         return crudo as Record<string, unknown>;
       })
       .catch((e) => {
-        promesaRegionesGlobales = null; // permite reintentar luego
+        promesaRegionesGlobales = null;
         throw e;
       });
   }
   return promesaRegionesGlobales;
 }
 
-/** Los 250 países del mundo (12 KB, se pide al montar el picker). */
 export function cargarPaises(): Promise<PaisMundo[]> {
   return unaVez(cachePaises, "paises", async () => {
     const crudo = await pedir(`${BASE_DATOS}/paises.json`);
@@ -187,9 +148,8 @@ export function cargarPaises(): Promise<PaisMundo[]> {
   });
 }
 
-/** Regiones (departamentos/estados/provincias) de un país. */
 export function cargarRegiones(iso: string): Promise<RegionMundo[]> {
-  if (!RE_ISO.test(iso)) return Promise.resolve([]); // ISO sanitizado
+  if (!RE_ISO.test(iso)) return Promise.resolve([]);
   return unaVez(cacheRegiones, iso, async () => {
     const delPais = (await todasLasRegiones())[iso];
     if (!Array.isArray(delPais)) return [];
@@ -197,9 +157,8 @@ export function cargarRegiones(iso: string): Promise<RegionMundo[]> {
   });
 }
 
-/** Municipios y pueblos de un país (se descargan solo al elegir el país). */
 export function cargarCiudades(iso: string): Promise<CiudadMundo[]> {
-  if (!RE_ISO.test(iso)) return Promise.resolve([]); // ISO sanitizado
+  if (!RE_ISO.test(iso)) return Promise.resolve([]);
   return unaVez(cacheCiudades, iso, async () => {
     const crudo = await pedir(`${BASE_DATOS}/ciudades/${iso}.json`);
     if (!Array.isArray(crudo)) return [];
@@ -207,7 +166,6 @@ export function cargarCiudades(iso: string): Promise<CiudadMundo[]> {
   });
 }
 
-/** Busca un país por su nombre (español) sin importar mayúsculas/tildes. */
 export function normalizarTexto(t: string): string {
   return t
     .toLowerCase()

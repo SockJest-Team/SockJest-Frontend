@@ -156,14 +156,14 @@ export function ModeracionView() {
               className="bg-white border border-stone-200 rounded-xl overflow-hidden hover:shadow-md transition-shadow"
             >
               <div className="grid grid-cols-1 md:grid-cols-[160px_1fr]">
-                {/* Imagen con badge de checks */}
+
                 <div className="relative">
                   <ImagenConFallback
                     src={lote.imagenes?.[0]?.url}
                     alt={lote.titulo}
                     className="w-full h-40 md:h-full"
                   />
-                  {/* Badge de completitud */}
+
                   <div
                     className={`absolute top-2 left-2 px-2 py-0.5 rounded-full text-[10px] font-bold ${
                       todosOk
@@ -175,9 +175,8 @@ export function ModeracionView() {
                   </div>
                 </div>
 
-                {/* Contenido */}
                 <div className="p-5 space-y-3">
-                  {/* Header: título + precio */}
+
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2 flex-wrap">
@@ -209,14 +208,12 @@ export function ModeracionView() {
                     </div>
                   </div>
 
-                  {/* Descripción corta */}
                   {lote.descripcion && (
                     <p className="text-sm text-stone-600 line-clamp-1">
                       {lote.descripcion}
                     </p>
                   )}
 
-                  {/* Meta info compacta */}
                   <div className="flex items-center gap-4 text-xs text-stone-500">
                     <span className="flex items-center gap-1">
                       <Clock className="w-3 h-3" />
@@ -234,7 +231,6 @@ export function ModeracionView() {
                     )}
                   </div>
 
-                  {/* Checklist expandible */}
                   <button
                     onClick={() =>
                       setLoteExpandido(expandido ? null : lote.idSubasta)
@@ -288,7 +284,6 @@ export function ModeracionView() {
                     )}
                   </AnimatePresence>
 
-                  {/* Acciones */}
                   <div className="flex flex-wrap gap-2 pt-2 border-t border-stone-100">
                     <button
                       onClick={() => aprobar(lote)}
@@ -323,7 +318,6 @@ export function ModeracionView() {
                     </a>
                   </div>
 
-                  {/* Form de rechazo */}
                   <AnimatePresence>
                     {motivoEnEdicion === lote.idSubasta && (
                       <motion.div

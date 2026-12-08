@@ -1,26 +1,5 @@
 "use client";
 
-/**
- * MapaLeaflet — el mapa interactivo puro (react-leaflet v5 / Leaflet 1.9).
- *
- * Se importa SIEMPRE con `next/dynamic` + `ssr: false` desde LocationPicker
- * porque Leaflet toca `window` al importarse y no puede renderizarse en el
- * servidor (App Router prerenderiza los componentes cliente).
- *
- * - Click en el mapa  → fija/actualiza el punto de envío.
- * - Arrastrar el pin  → ajuste fino de la posición.
- * - Círculo punteado  → radio de cobertura del envío (si está definido).
- * - `vueloA`          → vuela al país/región/ciudad elegido en los dropdowns.
- *
- * Tiles SIN API key (decisión de seguridad y costos): una key viaja en el
- * código del navegador, es pública y cualquiera puede extraerla y consumir
- * tu cuota en silencio. Se usan proveedores abiertos:
- *   - Mapa:     OpenStreetMap (tile.openstreetmap.org)
- *   - Satélite: Esri World Imagery + capa de etiquetas
- * La atribución la pinta el control oficial de Leaflet (requisito de uso
- * de ambos proveedores); no hay tokens, ni cabeceras, ni secretos.
- */
-
 import "leaflet/dist/leaflet.css";
 import L from "leaflet";
 import { useEffect, useState } from "react";
@@ -41,14 +20,14 @@ export interface PuntoMapa {
 export interface VueloMapa {
   centro: [number, number];
   zoom: number;
-  /** Contador incremental: fuerza el flyTo aunque el centro no cambie. */
+
   k: number;
 }
 
 export interface MarcadorZona {
   lat: number;
   lng: number;
-  /** Etiqueta breve (p.ej. "Antioquia" o "Medellín"). */
+
   etiqueta?: string;
 }
 
@@ -59,11 +38,10 @@ interface PropsMapaLeaflet {
   zoomInicial?: number;
   vueloA?: VueloMapa;
   onPuntoCambio?: (punto: PuntoMapa) => void;
-  /** Marcadores adicionales fijos (zonas de envío agregadas a la lista). */
+
   marcadores?: MarcadorZona[];
 }
 
-/** Pin SVG con sombra: evita el bug clásico de los iconos por defecto de Leaflet en bundlers. */
 const ICONO_PIN = L.divIcon({
   className: "pin-envio-livebid",
   html: `<div style="position:relative">
@@ -79,7 +57,6 @@ const ICONO_PIN = L.divIcon({
   iconAnchor: [17, 32],
 });
 
-/** Pin pequeño para las zonas de envío agregadas (no arrastrable). */
 const ICONO_ZONA = (etiqueta?: string) =>
   L.divIcon({
     className: "pin-zona-livebid",
@@ -165,7 +142,6 @@ export default function MapaLeaflet({
         <EventosMapa onPuntoCambio={onPuntoCambio} />
         <VolarA vueloA={vueloA} />
 
-        {/* Zonas de envío agregadas: pines fijos con etiqueta. */}
         {(marcadores ?? []).map((m, i) => (
           <Marker
             key={`${m.lat},${m.lng},${i}`}
@@ -205,7 +181,6 @@ export default function MapaLeaflet({
         )}
       </MapContainer>
 
-      {/* Alternar Mapa / Satélite: sin credenciales, sin dependencias extra */}
       <div className="absolute right-2 top-2 z-[1100] flex overflow-hidden rounded-md shadow-md">
         <button
           type="button"

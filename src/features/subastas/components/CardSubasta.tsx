@@ -38,7 +38,6 @@ export function CardSubasta({ subasta }: { subasta: SubastaResumen }) {
           {subasta.titulo}
         </h3>
 
-        {/* Nombre del subastador → link a su perfil */}
         <div className="flex items-center justify-between gap-2 text-xs font-mono text-stone-400">
           <span className="truncate">
             por{" "}
@@ -67,7 +66,6 @@ export function CardSubasta({ subasta }: { subasta: SubastaResumen }) {
           </span>
         </div>
 
-        {/* Hasta dónde se puede enviar (para decidir si entrar o no) */}
         {subasta.alcanceEnvio && (
           <EtiquetaEnvio
             alcanceEnvio={subasta.alcanceEnvio}

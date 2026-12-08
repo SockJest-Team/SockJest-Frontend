@@ -67,7 +67,7 @@ export default function AdminResumenPage() {
 
   return (
     <div className="space-y-8">
-      {/* Header */}
+
       <motion.div
         initial={{ opacity: 0, y: -10 }}
         animate={{ opacity: 1, y: 0 }}
@@ -80,7 +80,6 @@ export default function AdminResumenPage() {
         </p>
       </motion.div>
 
-      {/* KPIs de moderación */}
       <div>
         <h2 className="text-xs font-mono uppercase tracking-widest text-stone-500 mb-4">
           Moderación
@@ -153,7 +152,6 @@ export default function AdminResumenPage() {
         )}
       </div>
 
-      {/* Atajos rápidos */}
       <div>
         <h2 className="text-xs font-mono uppercase tracking-widest text-stone-500 mb-4">
           Acciones rápidas

@@ -44,8 +44,6 @@ export function SubastasView() {
 
   const { data: categorias } = useCategorias();
 
-  // Ubicaciones para el filtro: países (una vez) y regiones del país
-  // elegido (bajo demanda, cacheadas por el módulo de datos).
   const [paisesFiltro, setPaisesFiltro] = useState<PaisMundo[]>([]);
   const [regionesFiltro, setRegionesFiltro] = useState<RegionMundo[]>([]);
 
@@ -94,7 +92,7 @@ export function SubastasView() {
 
   return (
     <div className="min-h-screen bg-[#F9F8F6] text-stone-900 selection:bg-stone-900 selection:text-white">
-      {/* Cabecera Editorial */}
+
       <section className="pt-20 pb-12 px-6 max-w-7xl mx-auto border-b border-stone-200">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-8">
           <motion.div
@@ -148,10 +146,9 @@ export function SubastasView() {
         </div>
       </section>
 
-      {/* Barra de Filtros Avanzada */}
       <section className="max-w-7xl mx-auto px-6 py-8 border-b border-stone-200 bg-white shadow-xs">
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
-          {/* Buscar por texto */}
+
           <div>
             <label className="block text-[10px] font-mono uppercase tracking-widest text-stone-500 mb-1.5">
               Buscar Lote
@@ -167,7 +164,6 @@ export function SubastasView() {
             />
           </div>
 
-          {/* Categoría — dinámicas desde la BD */}
           <div>
             <label className="block text-[10px] font-mono uppercase tracking-widest text-stone-500 mb-1.5">
               Categoría
@@ -189,7 +185,6 @@ export function SubastasView() {
             </select>
           </div>
 
-          {/* Ubicación — país al que se puede enviar */}
           <div>
             <label className="block text-[10px] font-mono uppercase tracking-widest text-stone-500 mb-1.5">
               Ubicación de envío
@@ -211,7 +206,6 @@ export function SubastasView() {
             </select>
           </div>
 
-          {/* Ubicación — departamento/región del país elegido */}
           <div>
             <label className="block text-[10px] font-mono uppercase tracking-widest text-stone-500 mb-1.5">
               Departamento / Región
@@ -239,7 +233,7 @@ export function SubastasView() {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end mt-4">
-          {/* Precio Mínimo y Máximo */}
+
           <div className="grid grid-cols-2 gap-2 md:col-span-2">
             <div>
               <label className="block text-[10px] font-mono uppercase tracking-widest text-stone-500 mb-1.5">
@@ -281,7 +275,6 @@ export function SubastasView() {
             </div>
           </div>
 
-          {/* Limpiar */}
           <div className="flex items-center gap-2 md:col-span-2">
             <button
               onClick={limpiarFiltros}
@@ -296,7 +289,6 @@ export function SubastasView() {
         </div>
       </section>
 
-      {/* Grid con Infinite Scroll */}
       <main className="max-w-7xl mx-auto px-6 py-16">
         <div className="flex items-center justify-between mb-10">
           <span className="text-xs font-mono uppercase tracking-widest text-stone-500">

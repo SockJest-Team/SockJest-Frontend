@@ -22,15 +22,46 @@ function AuthForm() {
   const [loading, setLoading] = useState(false);
   const [procesandoGoogle, setProcesandoGoogle] = useState(false);
   const [recuperando, setRecuperando] = useState(false);
+  const [enviandoEnlace, setEnviandoEnlace] = useState(false);
+
+  const [registroGooglePendiente, setRegistroGooglePendiente] = useState<{
+    email: string;
+    idSupabase: string;
+  } | null>(null);
+  const [rolGoogle, setRolGoogle] = useState<string | null>(null);
+  const [registrandoConGoogle, setRegistrandoConGoogle] = useState(false);
+
+  const [googleHabilitado, setGoogleHabilitado] = useState<boolean | null>(
+    null,
+  );
+
+  useEffect(() => {
+    if (!supabaseEstaConfigurado) return;
+    let vivo = true;
+    (async () => {
+      try {
+        const res = await fetch(
+          `${process.env.NEXT_PUBLIC_SUPABASE_URL}/auth/v1/settings`,
+          {
+            headers: {
+              apikey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "",
+            },
+          },
+        );
+        if (!res.ok) return;
+        const cfg = await res.json();
+        if (vivo) setGoogleHabilitado(cfg?.external?.google === true);
+      } catch {
+        // Si no se puede consultar, se muestra el botón normal.
+      }
+    })();
+    return () => {
+      vivo = false;
+    };
+  }, []);
 
   const isLogin = mode !== "register";
 
-  // -----------------------------------------------------------------
-  // Callback del login con Google: Supabase vuelve a /auth con la sesión
-  // en la URL. La leemos, guardamos los tokens en el authStore (igual que
-  // el login normal) y sincronizamos el perfil (crea la fila `usuarios`
-  // con rol Comprador si es la primera vez con Google).
-  // -----------------------------------------------------------------
   useEffect(() => {
     if (!supabaseEstaConfigurado) return;
 
@@ -39,10 +70,29 @@ function AuthForm() {
       const { data } = await supabase.auth.getSession();
       const sesion = data.session;
       if (!vivo || !sesion) return;
-      if (useAuthStore.getState().accessToken) return; // ya había sesión
+      if (useAuthStore.getState().accessToken) return;
 
       setProcesandoGoogle(true);
       try {
+
+        const { data: estado } = await axiosClient.post<{
+          existe: boolean;
+        }>("/auth/verificar-oauth");
+
+        if (!estado?.existe) {
+
+          if (vivo) {
+            setRegistroGooglePendiente({
+              email: sesion.user.email ?? "",
+              idSupabase: sesion.user.id,
+            });
+            toast.info("Elige tu rol para completar el registro", {
+              description: "Tu cuenta de Google está lista; falta un paso.",
+            });
+          }
+          return;
+        }
+
         login(
           {
             id: sesion.user.id,
@@ -54,10 +104,9 @@ function AuthForm() {
           sesion.refresh_token,
         );
 
-        // Crea el perfil si es el primer login social y trae los roles.
         const { data: sincronizado } = await axiosClient.post<{
           user: { id: string; nombre: string; email: string; roles: string[] };
-        }>("/auth/sincronizar-oauth");
+        }>("/auth/sincronizar-oauth", {});
         if (sincronizado?.user) {
           login(
             {
@@ -86,7 +135,6 @@ function AuthForm() {
     };
   }, [login, queryClient, router]);
 
-  // Login con Google: redirige a Google y vuelve con la sesión.
   async function loginConGoogle() {
     if (!supabaseEstaConfigurado) {
       toast.info(
@@ -97,16 +145,37 @@ function AuthForm() {
       );
       return;
     }
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: "google",
-      options: {
-        redirectTo: `${window.location.origin}/auth?mode=login`,
-      },
-    });
-    if (error) {
+    if (googleHabilitado === false) {
       toast.error(
-        "No se pudo iniciar el login con Google. Verifica que el proveedor esté habilitado en Supabase.",
+        "Google no está habilitado en Supabase todavía. Actívalo en " +
+          "Authentication → Sign In / Providers → Google.",
+        { duration: 9000 },
       );
+      return;
+    }
+    setProcesandoGoogle(true);
+    try {
+
+      const { data, error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: `${window.location.origin}/auth?mode=login`,
+          skipBrowserRedirect: true,
+
+          queryParams: { prompt: "select_account" },
+        },
+      });
+      if (error || !data.url) {
+        toast.error(
+          "No se pudo iniciar el login con Google: el proveedor no está " +
+            "habilitado en Supabase (Authentication → Sign In / Providers).",
+          { duration: 9000 },
+        );
+        return;
+      }
+      window.location.assign(data.url);
+    } finally {
+      setProcesandoGoogle(false);
     }
   }
 
@@ -116,6 +185,95 @@ function AuthForm() {
       scroll: false,
     });
   };
+
+  async function confirmarRegistroGoogle() {
+    if (!rolGoogle) {
+      toast.error("Selecciona un rol para completar el registro.");
+      return;
+    }
+    setRegistrandoConGoogle(true);
+    try {
+      const { data: sessionData } = await supabase.auth.getSession();
+      const sesion = sessionData.session;
+      if (!sesion) {
+        toast.error("Tu sesión de Google expiró. Vuelve a iniciarla.");
+        setRegistroGooglePendiente(null);
+        return;
+      }
+
+      const { data: sincronizado } = await axiosClient.post<{
+        user: { id: string; nombre: string; email: string; roles: string[] };
+      }>("/auth/sincronizar-oauth", { rol: rolGoogle });
+
+      login(
+        {
+          id: sincronizado.user.id,
+          nombre: sincronizado.user.nombre,
+          email: sincronizado.user.email,
+          roles: sincronizado.user.roles,
+        },
+        sesion.access_token,
+        sesion.refresh_token,
+      );
+
+      queryClient.clear();
+      toast.success(`¡Registro completado como ${rolGoogle}!`);
+      router.push("/");
+    } catch (e) {
+      toast.error(obtenerMensajeError(e));
+    } finally {
+      setRegistrandoConGoogle(false);
+    }
+  }
+
+  async function cancelarRegistroGoogle() {
+    try {
+      await supabase.auth.signOut();
+    } catch {
+      // Si Supabase falla, igual limpiamos el estado local.
+    }
+    useAuthStore.getState().logout();
+    queryClient.clear();
+    setRolGoogle(null);
+    setRegistroGooglePendiente(null);
+    toast.info("Registro cancelado. No se creó ninguna cuenta.");
+  }
+
+  async function enviarEnlaceMagico() {
+    if (!supabaseEstaConfigurado) {
+      toast.info(
+        "El acceso por enlace requiere configurar Supabase en Front/.env.local.",
+        { duration: 8000 },
+      );
+      return;
+    }
+    const email = form.email.trim();
+    if (!/^\S+@\S+\.\S+$/.test(email)) {
+      toast.error("Escribe tu correo en el campo de arriba y vuelve a pulsar.");
+      return;
+    }
+    setEnviandoEnlace(true);
+    try {
+      const { error } = await supabase.auth.signInWithOtp({
+        email,
+        options: {
+          emailRedirectTo: `${window.location.origin}/auth?mode=login`,
+        },
+      });
+      if (error) {
+        toast.error(
+          "No pudimos enviar el enlace. Espera un momento e inténtalo de nuevo.",
+        );
+        return;
+      }
+      toast.success(
+        "Enlace enviado. Revisa tu correo (y spam) y ábrelo para entrar.",
+        { duration: 9000 },
+      );
+    } finally {
+      setEnviandoEnlace(false);
+    }
+  }
 
   const [form, setForm] = useState({
     email: "",
@@ -219,7 +377,80 @@ function AuthForm() {
 
         <div className="p-10 md:p-14 flex flex-col justify-center bg-white relative min-h-130">
           <AnimatePresence mode="wait">
-            {isLogin ? (
+            {registroGooglePendiente ? (
+              <motion.div
+                key="form-rol-google"
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -10 }}
+                transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
+                className="space-y-6"
+              >
+                <div>
+                  <h3 className="text-2xl font-serif font-normal text-stone-900">
+                    Completa tu registro
+                  </h3>
+                  <p className="text-xs font-mono text-stone-500 mt-1 uppercase tracking-wider">
+                    Cuenta de Google: {registroGooglePendiente.email}
+                  </p>
+                  <p className="text-sm text-stone-600 mt-3 leading-relaxed">
+                    Falta el último paso: elige el rol con el que usarás
+                    LiveBid. No se creará ninguna cuenta hasta que lo
+                    confirmes.
+                  </p>
+                </div>
+
+                <div className="space-y-3">
+                  {rolesDisponibles.map((r) => (
+                    <button
+                      key={r.id}
+                      type="button"
+                      onClick={() => setRolGoogle(r.id)}
+                      className={`w-full text-left px-4 py-4 border transition-colors cursor-pointer ${
+                        rolGoogle === r.id
+                          ? "border-stone-900 bg-stone-50"
+                          : "border-stone-200 hover:border-stone-400"
+                      }`}
+                    >
+                      <span className="flex items-center justify-between">
+                        <span className="text-sm font-medium text-stone-900">
+                          {r.label}
+                        </span>
+                        {rolGoogle === r.id && (
+                          <span className="font-mono text-[10px] uppercase tracking-widest text-stone-900">
+                            ✓ Elegido
+                          </span>
+                        )}
+                      </span>
+                      <span className="block text-xs text-stone-500 mt-1">
+                        {r.desc}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+
+                <div className="space-y-3">
+                  <button
+                    type="button"
+                    onClick={() => void confirmarRegistroGoogle()}
+                    disabled={!rolGoogle || registrandoConGoogle}
+                    className="w-full py-4 bg-stone-900 hover:bg-stone-800 text-white text-xs uppercase tracking-widest font-mono transition-colors rounded-none cursor-pointer disabled:opacity-50"
+                  >
+                    {registrandoConGoogle
+                      ? "Creando cuenta…"
+                      : "Confirmar registro"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void cancelarRegistroGoogle()}
+                    disabled={registrandoConGoogle}
+                    className="w-full py-3 border border-stone-300 hover:border-stone-900 text-stone-600 hover:text-stone-900 text-xs uppercase tracking-widest font-mono transition-colors rounded-none cursor-pointer disabled:opacity-50"
+                  >
+                    Cancelar registro
+                  </button>
+                </div>
+              </motion.div>
+            ) : isLogin ? (
               <motion.form
                 key="form-login"
                 initial={{ opacity: 0, y: 10 }}
@@ -270,7 +501,6 @@ function AuthForm() {
                   </div>
                 </div>
 
-                {/* Recuperación de contraseña con OTP */}
                 <div className="flex justify-end">
                   <button
                     type="button"
@@ -290,8 +520,6 @@ function AuthForm() {
                   {loading ? "Conectando..." : "Entrar a la Sala"}
                 </button>
 
-                {/* Login con Google (gratis, vía Supabase) — siempre
-                    visible; si falta la configuración, el clic lo explica. */}
                 <div className="flex items-center gap-3">
                   <span className="flex-1 h-px bg-stone-200" />
                   <span className="font-mono text-[9px] uppercase tracking-widest text-stone-400">
@@ -302,7 +530,12 @@ function AuthForm() {
                 <button
                   type="button"
                   onClick={() => void loginConGoogle()}
-                  disabled={procesandoGoogle}
+                  disabled={procesandoGoogle || googleHabilitado === false}
+                  title={
+                    googleHabilitado === false
+                      ? "Habilita Google en Supabase → Authentication → Sign In / Providers (docs/guia-google-oauth.md)"
+                      : undefined
+                  }
                   className="w-full py-4 border border-stone-300 hover:border-stone-900
                              bg-white text-stone-800 text-xs uppercase tracking-widest font-mono
                              transition-colors rounded-none cursor-pointer disabled:opacity-60
@@ -310,6 +543,8 @@ function AuthForm() {
                 >
                   {procesandoGoogle ? (
                     "Completando acceso…"
+                  ) : googleHabilitado === false ? (
+                    "Google no habilitado aún — ver guía en docs"
                   ) : (
                     <>
                       <svg viewBox="0 0 24 24" className="w-4 h-4" aria-hidden="true">

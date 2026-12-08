@@ -21,14 +21,6 @@ export function getUrlApi(): string {
   return modo === "principal" ? PRINCIPAL : RESPALDO;
 }
 
-/**
- * URL base para socket.io, SIEMPRE con barra final.
- *
- * Sin la barra, `io(`${getUrlWs()}auctions`)` producía URLs rotas como
- * "http://localhost:4000auctions" (puerto 80, path inválido) → la sala
- * en vivo quedaba en "Reconectando" para siempre. Con la barra, el
- * namespace se resuelve bien: "http://localhost:4000/auctions".
- */
 export function getUrlWs(): string {
   const base = modo === "principal" ? WS_PRINCIPAL : WS_RESPALDO;
   return base.endsWith("/") ? base : `${base}/`;
