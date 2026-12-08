@@ -92,7 +92,7 @@ function VolarA({ vueloA }: { vueloA?: VueloMapa }) {
   useEffect(() => {
     if (!vueloA) return;
     map.flyTo(vueloA.centro, vueloA.zoom, { duration: 0.9 });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+
   }, [vueloA?.k]);
   return null;
 }

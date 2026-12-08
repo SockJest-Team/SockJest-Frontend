@@ -12,12 +12,12 @@ export interface PagoResumen {
   fechaPago: string | null;
   referenciaPasarela: string | null;
   politicaEnvio: string;
-  pasarela: "Simulada" | "Stripe";
+  pasarela: "Interna" | "Stripe";
   modoPasarela: "test" | "live" | null;
 }
 
 export interface ConfigPasarela {
-  simulada: boolean;
+  gatewayLocal: boolean;
   stripe: boolean;
   modo: "test" | "live" | null;
   publishableKey: string | null;

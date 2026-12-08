@@ -118,7 +118,7 @@ export function PagosView() {
                     </button>
                     <span className="text-[9px] font-mono uppercase tracking-widest text-stone-400">
                       {pago.pasarela === "Stripe"
-                        ? `Stripe · modo ${pago.modoPasarela ?? "test"}`
+                        ? "Stripe · pago protegido"
                         : "Tarjeta · PSE · Nequi"}
                     </span>
                   </div>

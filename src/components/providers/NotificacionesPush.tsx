@@ -126,7 +126,7 @@ export function NotificacionesPush() {
           socket.disconnect();
           socket.connect();
         } catch {
-          /* el interceptor de REST maneja el logout */
+
         }
       }
     });
