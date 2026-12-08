@@ -87,7 +87,7 @@ export function RecuperarContrasenaModal({
         password: nuevaContrasena,
       });
       if (errorCambio) {
-        toast.error("No pudimos cambiar la contraseña: " + errorCambio.message);
+        toast.error("No pudimos cambiar la contraseña. Inténtalo de nuevo.");
         return;
       }
 

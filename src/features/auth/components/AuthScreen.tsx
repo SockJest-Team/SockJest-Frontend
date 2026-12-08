@@ -71,7 +71,6 @@ function AuthForm() {
       const sesion = data.session;
       if (!vivo || !sesion) return;
       if (useAuthStore.getState().accessToken) {
-        // FIX: una sesión vieja en localStorage bloqueaba el retorno de Google en silencio
         useAuthStore.getState().logout();
         queryClient.clear();
       }
@@ -84,7 +83,6 @@ function AuthForm() {
         }>(
           "/auth/verificar-oauth",
           {},
-          // FIX: el backend exige JWT; se envía el token de la sesión de Google/Supabase
           { headers: { Authorization: `Bearer ${sesion.access_token}` } },
         );
 
@@ -145,23 +143,6 @@ function AuthForm() {
   }, [login, queryClient, router]);
 
   async function iniciarGoogle(accion: "login" | "register") {
-    if (!supabaseEstaConfigurado) {
-      toast.info(
-        "El acceso con Google aún no está habilitado en esta instalación. " +
-          "Configura NEXT_PUBLIC_SUPABASE_URL y NEXT_PUBLIC_SUPABASE_ANON_KEY " +
-          "en Front/.env.local (guía: docs/alcance-envio-pagos-auth.md).",
-        { duration: 8000 },
-      );
-      return;
-    }
-    if (googleHabilitado === false) {
-      toast.error(
-        "Google no está habilitado en Supabase todavía. Actívalo en " +
-          "Authentication → Sign In / Providers → Google.",
-        { duration: 9000 },
-      );
-      return;
-    }
     setProcesandoGoogle(true);
     try {
       const { data, error } = await supabase.auth.signInWithOAuth({
@@ -175,13 +156,11 @@ function AuthForm() {
         },
       });
       if (error || !data.url) {
-        const mensaje =
+        toast.error(
           accion === "register"
-            ? "No se pudo iniciar el registro con Google: el proveedor no está " +
-              "habilitado en Supabase (Authentication → Sign In / Providers)."
-            : "No se pudo iniciar el login con Google: el proveedor no está " +
-              "habilitado en Supabase (Authentication → Sign In / Providers).";
-        toast.error(mensaje, { duration: 9000 });
+            ? "No pudimos iniciar el registro con Google. Inténtalo de nuevo."
+            : "No pudimos iniciar el acceso con Google. Inténtalo de nuevo.",
+        );
         return;
       }
       window.location.assign(data.url);
@@ -190,6 +169,8 @@ function AuthForm() {
     }
   }
 
+  const googleDisponible = supabaseEstaConfigurado && googleHabilitado !== false;
+
   function BotonGoogle({
     accion,
     etiqueta,
@@ -197,16 +178,12 @@ function AuthForm() {
     accion: "login" | "register";
     etiqueta: string;
   }) {
+    if (!googleDisponible) return null;
     return (
       <button
         type="button"
         onClick={() => void iniciarGoogle(accion)}
-        disabled={procesandoGoogle || googleHabilitado === false}
-        title={
-          googleHabilitado === false
-            ? "Habilita Google en Supabase → Authentication → Sign In / Providers (docs/guia-google-oauth.md)"
-            : undefined
-        }
+        disabled={procesandoGoogle}
         className="w-full py-4 border border-stone-300 hover:border-stone-900
                    bg-white text-stone-800 text-xs uppercase tracking-widest font-mono
                    transition-colors rounded-none cursor-pointer disabled:opacity-60
@@ -218,8 +195,6 @@ function AuthForm() {
           ) : (
             "Completando acceso…"
           )
-        ) : googleHabilitado === false ? (
-          "Google no habilitado aún — ver guía en docs"
         ) : (
           <>
             <svg viewBox="0 0 24 24" className="w-4 h-4" aria-hidden="true">
@@ -262,7 +237,6 @@ function AuthForm() {
       }>(
         "/auth/sincronizar-oauth",
         { rol: rolGoogle },
-        // FIX: el backend exige JWT; token de la sesión de Google/Supabase
         { headers: { Authorization: `Bearer ${sesion.access_token}` } },
       );
 
@@ -301,13 +275,6 @@ function AuthForm() {
   }
 
   async function enviarEnlaceMagico() {
-    if (!supabaseEstaConfigurado) {
-      toast.info(
-        "El acceso por enlace requiere configurar Supabase en Front/.env.local.",
-        { duration: 8000 },
-      );
-      return;
-    }
     const email = form.email.trim();
     if (!/^\S+@\S+\.\S+$/.test(email)) {
       toast.error("Escribe tu correo en el campo de arriba y vuelve a pulsar.");
