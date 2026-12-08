@@ -10,6 +10,12 @@ import {
   type FiltrosFormulario,
 } from "../hooks/useSubastasInfinite";
 import { useCategorias } from "../hooks/useCategorias";
+import {
+  cargarPaises,
+  cargarRegiones,
+  type PaisMundo,
+  type RegionMundo,
+} from "../data/ubicacionesMundo";
 import { SubastaCard } from "./SubastaCard";
 
 const FILTROS_INICIALES: FiltrosFormulario = {
@@ -17,6 +23,8 @@ const FILTROS_INICIALES: FiltrosFormulario = {
   categoria: "todas",
   precioMin: undefined,
   precioMax: undefined,
+  pais: "todas",
+  region: "todas",
 };
 
 export function SubastasView() {
@@ -35,6 +43,28 @@ export function SubastasView() {
     useSubastasInfinite(filtrosQuery);
 
   const { data: categorias } = useCategorias();
+
+  const [paisesFiltro, setPaisesFiltro] = useState<PaisMundo[]>([]);
+  const [regionesFiltro, setRegionesFiltro] = useState<RegionMundo[]>([]);
+
+  useEffect(() => {
+    cargarPaises()
+      .then(setPaisesFiltro)
+      .catch(() => setPaisesFiltro([]));
+  }, []);
+
+  const paisSeleccionado = paisesFiltro.find((p) => p.nombre === filtros.pais);
+
+  useEffect(() => {
+    setFiltros((prev) => ({ ...prev, region: "todas" }));
+    if (!paisSeleccionado) {
+      setRegionesFiltro([]);
+      return;
+    }
+    cargarRegiones(paisSeleccionado.iso)
+      .then(setRegionesFiltro)
+      .catch(() => setRegionesFiltro([]));
+  }, [paisSeleccionado]);
 
   useEffect(() => {
     const observer = new IntersectionObserver(
@@ -62,7 +92,7 @@ export function SubastasView() {
 
   return (
     <div className="min-h-screen bg-[#F9F8F6] text-stone-900 selection:bg-stone-900 selection:text-white">
-      {/* Cabecera Editorial */}
+
       <section className="pt-20 pb-12 px-6 max-w-7xl mx-auto border-b border-stone-200">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-8">
           <motion.div
@@ -116,10 +146,9 @@ export function SubastasView() {
         </div>
       </section>
 
-      {/* Barra de Filtros Avanzada */}
       <section className="max-w-7xl mx-auto px-6 py-8 border-b border-stone-200 bg-white shadow-xs">
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
-          {/* Buscar por texto */}
+
           <div>
             <label className="block text-[10px] font-mono uppercase tracking-widest text-stone-500 mb-1.5">
               Buscar Lote
@@ -135,7 +164,6 @@ export function SubastasView() {
             />
           </div>
 
-          {/* Categoría — dinámicas desde la BD */}
           <div>
             <label className="block text-[10px] font-mono uppercase tracking-widest text-stone-500 mb-1.5">
               Categoría
@@ -157,8 +185,56 @@ export function SubastasView() {
             </select>
           </div>
 
-          {/* Precio Mínimo y Máximo */}
-          <div className="grid grid-cols-2 gap-2">
+          <div>
+            <label className="block text-[10px] font-mono uppercase tracking-widest text-stone-500 mb-1.5">
+              Ubicación de envío
+            </label>
+            <select
+              value={filtros.pais}
+              onChange={(e) => handleInputChange("pais", e.target.value)}
+              className="w-full bg-stone-50 border border-stone-200 px-4 py-2.5
+                         text-stone-900 text-sm focus:outline-none focus:border-stone-900
+                         focus:ring-1 focus:ring-stone-900 transition-colors
+                         rounded-full cursor-pointer"
+            >
+              <option value="todas">Cualquier país</option>
+              {paisesFiltro.map((p) => (
+                <option key={p.iso} value={p.nombre}>
+                  {p.bandera} {p.nombre}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-[10px] font-mono uppercase tracking-widest text-stone-500 mb-1.5">
+              Departamento / Región
+            </label>
+            <select
+              value={filtros.region}
+              onChange={(e) => handleInputChange("region", e.target.value)}
+              disabled={!paisSeleccionado}
+              className="w-full bg-stone-50 border border-stone-200 px-4 py-2.5
+                         text-stone-900 text-sm focus:outline-none focus:border-stone-900
+                         focus:ring-1 focus:ring-stone-900 transition-colors
+                         rounded-full cursor-pointer disabled:opacity-50
+                         disabled:cursor-not-allowed"
+            >
+              <option value="todas">
+                {paisSeleccionado ? "Todo el país" : "Elige un país primero"}
+              </option>
+              {regionesFiltro.map((r) => (
+                <option key={r.codigo} value={r.codigo}>
+                  {r.nombre}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end mt-4">
+
+          <div className="grid grid-cols-2 gap-2 md:col-span-2">
             <div>
               <label className="block text-[10px] font-mono uppercase tracking-widest text-stone-500 mb-1.5">
                 Precio Mín
@@ -199,8 +275,7 @@ export function SubastasView() {
             </div>
           </div>
 
-          {/* Limpiar */}
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 md:col-span-2">
             <button
               onClick={limpiarFiltros}
               className="w-full py-2.5 border border-stone-300 text-stone-700
@@ -214,7 +289,6 @@ export function SubastasView() {
         </div>
       </section>
 
-      {/* Grid con Infinite Scroll */}
       <main className="max-w-7xl mx-auto px-6 py-16">
         <div className="flex items-center justify-between mb-10">
           <span className="text-xs font-mono uppercase tracking-widest text-stone-500">

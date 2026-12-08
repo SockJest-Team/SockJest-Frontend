@@ -1,14 +1,5 @@
 "use client";
 
-/**
- * EtiquetaEnvio — resumen del alcance de envío de una subasta para las
- * tarjetas del catálogo y la página de detalle ("¿me sirve entrar o no?").
- *
- *  - Internacional    → 🌍 "Envío internacional"
- *  - NacionalTodo     → "Envío: {país} · todo el país"
- *  - NacionalRegiones → "Envío: {país} · {n} zona(s)" (title con los nombres)
- */
-
 interface PropsEtiquetaEnvio {
   alcanceEnvio?: string;
   paisEnvio?: string | null;

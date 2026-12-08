@@ -1,24 +1,5 @@
 "use client";
 
-/**
- * AlcanceEnvioPicker — el selector de alcance de envío al publicar un lote.
- *
- * Tres modos (los tres "tipos de opciones" pedidos):
- *   1. Internacional     → no se especifican puntos: se puede recibir en
- *                          cualquier país del mundo.
- *   2. Nacional · todo    → se elige UN país; se envía a todo su territorio.
- *   3. Nacional · regiones→ se elige UN país y se agregan las zonas
- *                          concretas (departamentos enteros o municipios).
- *
- * Cada zona agregada aparece como un chip con el icono de ubicación y como
- * un pin en el mapa (que vuela hasta ella). La lista viaja al backend en
- * `alcanceEnvio` y es el backend quien vuelve a validar todo al crear la
- * subasta y al definir el envío del ganador.
- *
- * Es un componente controlado: `value`/`onChange` vía react-hook-form
- * Controller (igual que hacía LocationPicker).
- */
-
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import { toast } from "sonner";
@@ -34,7 +15,6 @@ import type { AlcanceEnvioForm, TipoAlcanceEnvio, ZonaEnvio } from "../types";
 
 const MapaLeaflet = dynamic(() => import("./MapaLeaflet"), { ssr: false });
 
-/** Icono de "ubicación actual" (mira de GPS) para los chips de zonas. */
 function IconoUbicacionActual({ className = "w-3.5 h-3.5" }: { className?: string }) {
   return (
     <svg
@@ -122,7 +102,6 @@ export function AlcanceEnvioPicker({
 
   const esNacional = value.alcance !== "Internacional";
 
-  // Países una sola vez por sesión (12 KB, cacheados por módulo).
   useEffect(() => {
     cargarPaises()
       .then(setPaises)
@@ -134,7 +113,6 @@ export function AlcanceEnvioPicker({
     [paises, value.pais],
   );
 
-  // Regiones y ciudades del país elegido (solo bajo demanda, cacheadas).
   useEffect(() => {
     if (!esNacional || !paisActual) {
       setRegiones([]);
@@ -165,7 +143,7 @@ export function AlcanceEnvioPicker({
     onChange({
       ...value,
       alcance,
-      // Al entrar por primera vez a un modo nacional, Colombia por defecto.
+
       ...(esNacionalEntrada(alcance) && !value.pais ? { pais: "Colombia" } : {}),
     });
   }
@@ -175,7 +153,7 @@ export function AlcanceEnvioPicker({
   }
 
   function cambiarPais(pais: string) {
-    // Cambiar de país invalida las zonas ya agregadas: se reinician.
+
     onChange({ ...value, pais, zonas: [] });
   }
 
@@ -188,7 +166,7 @@ export function AlcanceEnvioPicker({
 
     let nueva: ZonaEnvio;
     if (!ciudadSel) {
-      // Sin ciudad elegida → el departamento completo.
+
       nueva = {
         tipo: "Region",
         codigo: region.codigo,
@@ -235,7 +213,6 @@ export function AlcanceEnvioPicker({
         Alcance de envío del lote
       </legend>
 
-      {/* Los tres modos */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
         {OPCIONES.map((op) => {
           const activo = value.alcance === op.id;
@@ -269,7 +246,6 @@ export function AlcanceEnvioPicker({
         })}
       </div>
 
-      {/* País de envío (solo modos nacionales) */}
       {esNacional && (
         <div>
           <label className="block text-[11px] font-mono uppercase tracking-widest text-stone-600 mb-2">
@@ -290,7 +266,6 @@ export function AlcanceEnvioPicker({
         </div>
       )}
 
-      {/* Selector de zonas (solo NacionalRegiones) */}
       {value.alcance === "NacionalRegiones" && (
         <div className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -346,7 +321,6 @@ export function AlcanceEnvioPicker({
             + Agregar a la lista
           </button>
 
-          {/* Chips de zonas agregadas (icono de ubicación actual) */}
           {value.zonas.length > 0 && (
             <div className="flex flex-wrap gap-2">
               {value.zonas.map((z) => (
@@ -375,7 +349,6 @@ export function AlcanceEnvioPicker({
             </div>
           )}
 
-          {/* Mapa con las zonas agregadas */}
           <div className="relative overflow-hidden rounded-lg border border-stone-200">
             <MapaLeaflet
               centroInicial={

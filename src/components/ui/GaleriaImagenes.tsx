@@ -15,7 +15,7 @@ export function GaleriaImagenes({ imagenes, alt }: PropsGaleria) {
 
   return (
     <>
-      {/* Miniaturas clicables */}
+
       {imagenes.length > 1 && (
         <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-none">
           {imagenes.map((img, i) => (
@@ -39,7 +39,6 @@ export function GaleriaImagenes({ imagenes, alt }: PropsGaleria) {
         </div>
       )}
 
-      {/* Lightbox modal */}
       <AnimatePresence>
         {seleccionada !== null && imagenes[seleccionada] && (
           <>
@@ -64,7 +63,7 @@ export function GaleriaImagenes({ imagenes, alt }: PropsGaleria) {
                 alt={alt}
                 className="w-full max-h-[80vh] object-contain"
               />
-              {/* Controles */}
+
               <div className="flex items-center justify-between mt-4">
                 <button
                   onClick={() =>

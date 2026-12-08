@@ -180,7 +180,7 @@ export function CampanaNotificaciones() {
 
   return (
     <div className="relative">
-      {/* Botón campana */}
+
       <button
         onClick={() => setAbierta(!abierta)}
         className="relative p-2 text-stone-600 hover:text-stone-900 transition-colors"
@@ -199,7 +199,6 @@ export function CampanaNotificaciones() {
         )}
       </button>
 
-      {/* Panel desplegable */}
       <AnimatePresence>
         {abierta && (
           <>
@@ -215,7 +214,7 @@ export function CampanaNotificaciones() {
               transition={{ duration: 0.15 }}
               className="absolute right-0 mt-2 w-80 sm:w-96 bg-white border border-stone-200 rounded-xl shadow-xl z-50 overflow-hidden"
             >
-              {/* Header */}
+
               <div className="flex items-center justify-between p-3 border-b border-stone-100">
                 <h3 className="font-serif text-base text-stone-900">
                   Notificaciones
@@ -232,7 +231,6 @@ export function CampanaNotificaciones() {
                 )}
               </div>
 
-              {/* Bandejas por tipo */}
               <div className="flex gap-1 p-2 border-b border-stone-100 overflow-x-auto scrollbar-none">
                 {bandejas.map((b) => {
                   const Icon = b.icon;
@@ -267,7 +265,6 @@ export function CampanaNotificaciones() {
                 })}
               </div>
 
-              {/* Lista de notificaciones */}
               <div className="max-h-96 overflow-y-auto">
                 {itemsFiltrados.length === 0 ? (
                   <div className="p-8 text-center">
@@ -288,7 +285,7 @@ export function CampanaNotificaciones() {
                           key={item.idNotificacion}
                           className={`relative p-3 hover:bg-stone-50 transition-colors ${!item.leido ? config.bgColor : ""}`}
                         >
-                          {/* Barra lateral de color */}
+
                           {!item.leido && (
                             <div
                               className={`absolute left-0 top-0 bottom-0 w-1 ${config.barraColor}`}
@@ -296,14 +293,13 @@ export function CampanaNotificaciones() {
                           )}
 
                           <div className="flex gap-3 pl-1">
-                            {/* Icono del tipo */}
+
                             <div
                               className={`shrink-0 w-8 h-8 rounded-full grid place-items-center ${config.bgColor} ${config.color}`}
                             >
                               <Icon className="w-4 h-4" />
                             </div>
 
-                            {/* Contenido */}
                             <div className="flex-1 min-w-0">
                               <p
                                 className={`text-sm leading-snug ${!item.leido ? "font-semibold text-stone-900" : "text-stone-600"}`}

@@ -61,7 +61,7 @@ export function PerfilVendedorView({ vendedorId }: { vendedorId: string }) {
 
   return (
     <div className="min-h-screen bg-[#F9F8F6] text-stone-900">
-      {/* Cabecera del perfil */}
+
       <section className="pt-20 pb-10 px-6 max-w-5xl mx-auto border-b border-stone-200">
         <motion.div
           initial={{ opacity: 0, y: 15 }}
@@ -91,7 +91,7 @@ export function PerfilVendedorView({ vendedorId }: { vendedorId: string }) {
       </section>
 
       <main className="max-w-5xl mx-auto px-6 py-12 grid grid-cols-1 lg:grid-cols-3 gap-10">
-        {/* Subastas */}
+
         <section className="lg:col-span-2 space-y-6">
           <h2 className="text-xs font-mono uppercase tracking-widest text-stone-500">
             Subastas ({v.subastas.length})
@@ -119,7 +119,7 @@ export function PerfilVendedorView({ vendedorId }: { vendedorId: string }) {
                     <div className="absolute top-2 left-2">
                       <EstadoBadge estado={estado} />
                     </div>
-                    {/* Badge de "En vivo" */}
+
                     {s.estado === "Activa" && (
                       <div className="absolute top-2 right-2 bg-emerald-500 text-white text-[9px] font-bold uppercase px-2 py-0.5 rounded-full">
                         En vivo
@@ -151,7 +151,6 @@ export function PerfilVendedorView({ vendedorId }: { vendedorId: string }) {
           </div>
         </section>
 
-        {/* Calificaciones y comentarios */}
         <aside className="space-y-4">
           <h2 className="text-xs font-mono uppercase tracking-widest text-stone-500">
             Opiniones ({v.calificaciones.length})

@@ -137,7 +137,6 @@ export function SubastaDetalleView() {
               {s.descripcion ?? "Sin descripción proporcionada."}
             </p>
 
-            {/* Alcance de envío: hasta dónde se puede recibir este lote */}
             <div className="mt-5 space-y-2">
               <EtiquetaEnvio
                 alcanceEnvio={s.alcanceEnvio?.alcance}
@@ -310,7 +309,6 @@ export function SubastaDetalleView() {
             </ul>
           </div>
 
-          {/* El GANADOR califica al subastador (estrellas + comentario) */}
           {s.estado === "Finalizada" && s.esGanador && (
             <PanelCalificacion idSubasta={s.idSubasta} />
           )}

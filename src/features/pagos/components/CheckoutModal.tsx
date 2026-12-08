@@ -1,17 +1,5 @@
 "use client";
 
-/**
- * CheckoutModal — checkout del ganador en dos pasos:
- *
- *   1. ENVÍO  → definir la dirección de entrega (restringida al alcance de
- *               la subasta; el backend vuelve a validarlo).
- *   2. PAGO   → Stripe si el backend tiene la key configurada (modo test
- *               o live), o la pasarela simulada (tarjeta/PSE/Nequi) si no.
- *
- * Al abrir carga en paralelo: la configuración de pasarelas, el detalle
- * de la subasta (para el alcance) y el envío ya definido (si existe).
- */
-
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { toast } from "sonner";
@@ -55,7 +43,6 @@ export function CheckoutModal({ pago, onCerrar }: PropsCheckoutModal) {
   const [creandoIntento, setCreandoIntento] = useState(false);
   const [cargando, setCargando] = useState(true);
 
-  // --- Estado del formulario de la pasarela simulada (si hace falta) ---
   const [metodo, setMetodo] = useState<MetodoPago>("tarjeta");
   const [tarjeta, setTarjeta] = useState({
     numero: "",
@@ -74,7 +61,6 @@ export function CheckoutModal({ pago, onCerrar }: PropsCheckoutModal) {
     "w-full bg-stone-50 border border-stone-200 px-4 py-3 text-stone-900 text-sm " +
     "focus:outline-none focus:border-stone-900 transition-colors rounded-none";
 
-  // Al abrir: configuración de pasarela + alcance de la subasta + envío.
   useEffect(() => {
     if (!pago) {
       setPaso("envio");
@@ -205,7 +191,6 @@ export function CheckoutModal({ pago, onCerrar }: PropsCheckoutModal) {
                 {formatearMoneda(pago.monto)}
               </p>
 
-              {/* Indicador de pasos del checkout */}
               <div className="flex items-center gap-2 mt-4">
                 {(["envio", "pago"] as const).map((p, i) => (
                   <span

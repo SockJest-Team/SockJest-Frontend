@@ -74,7 +74,7 @@ export default function AdminLayout({
 
   return (
     <div className="min-h-screen bg-stone-50 flex">
-      {/* Sidebar */}
+
       <aside className="hidden md:flex flex-col w-64 bg-white border-r border-stone-200">
         <div className="h-16 border-b border-stone-200 flex items-center px-6">
           <span className="font-mono text-xs uppercase tracking-widest text-stone-900 font-medium">
@@ -105,7 +105,6 @@ export default function AdminLayout({
         </nav>
       </aside>
 
-      {/* Main content */}
       <div className="flex-1 flex flex-col">
         <header className="h-16 bg-white border-b border-stone-200 flex items-center justify-between px-6">
           <h1 className="text-lg font-serif text-stone-900">Administración</h1>

@@ -28,7 +28,7 @@ export function ModeracionPanel() {
 
   return (
     <div className="min-h-screen bg-stone-50">
-      {/* Tabs */}
+
       <div className="bg-white border-b border-stone-200 sticky top-16 z-30">
         <div className="max-w-6xl mx-auto px-6 flex gap-1">
           <TabButton
@@ -52,7 +52,6 @@ export function ModeracionPanel() {
         </div>
       </div>
 
-      {/* Contenido según tab */}
       {tab === "pendientes" && <ModeracionView />}
       {tab === "reportadas" && <ReportadasView />}
       {tab === "estadisticas" && <EstadisticasView />}

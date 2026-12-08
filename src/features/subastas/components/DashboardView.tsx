@@ -124,7 +124,6 @@ export function DashboardView() {
           Resumen de tu actividad como subastador
         </motion.p>
 
-        {/* Tarjetas con contadores animados */}
         <div className="grid grid-cols-2 md:grid-cols-3 gap-4 mb-12">
           {tarjetas.map((t, i) => (
             <motion.div
@@ -149,9 +148,8 @@ export function DashboardView() {
           ))}
         </div>
 
-        {/* Gráficos */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* Bar Chart */}
+
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
@@ -193,7 +191,6 @@ export function DashboardView() {
             </ResponsiveContainer>
           </motion.div>
 
-          {/* Pie Chart */}
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}

@@ -17,7 +17,7 @@ export function SubastaCard({ subasta }: { subasta: SubastaResumen }) {
       className="group bg-white border border-stone-200 shadow-sm
                     hover:border-stone-900 transition-colors flex flex-col h-full"
     >
-      {/* Bloque de imagen*/}
+
       <div className="relative border-b border-stone-100">
         <ImagenConFallback
           src={subasta.imagenes?.[0]?.url}

@@ -8,6 +8,10 @@ export interface FiltrosFormulario {
   categoria: string;
   precioMin?: number;
   precioMax?: number;
+
+  pais: string;
+
+  region: string;
 }
 
 export function useSubastasInfinite(filtros: FiltrosFormulario) {
@@ -24,6 +28,14 @@ export function useSubastasInfinite(filtros: FiltrosFormulario) {
             : undefined,
         precioMin: filtros.precioMin,
         precioMax: filtros.precioMax,
+        pais: filtros.pais && filtros.pais !== "todas" ? filtros.pais : undefined,
+        region:
+          filtros.pais &&
+          filtros.pais !== "todas" &&
+          filtros.region &&
+          filtros.region !== "todas"
+            ? filtros.region
+            : undefined,
         limit: PAGE_SIZE,
         offset,
       });

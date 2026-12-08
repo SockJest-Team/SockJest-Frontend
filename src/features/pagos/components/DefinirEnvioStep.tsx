@@ -1,20 +1,5 @@
 "use client";
 
-/**
- * DefinirEnvioStep — paso 1 del checkout del ganador.
- *
- * Deja elegir país → departamento → ciudad y escribir la dirección de
- * entrega, PERO restringido al alcance de la subasta:
- *  - Internacional    → cualquier país.
- *  - NacionalTodo     → el país viene fijado por la subasta.
- *  - NacionalRegiones → solo los departamentos/municipios que el
- *    subastador agregó a la lista (departamento completo → cualquier
- *    municipio suyo; municipio concreto → solo ese).
- *
- * La restricción del formulario es UX: la validación REAL la hace el
- * backend (si manipulan la request, responde ENVIO_FUERA_DE_ALCANCE).
- */
-
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import {
@@ -95,7 +80,7 @@ export function DefinirEnvioStep({
 
   const regionesVisibles = useMemo(() => {
     if (alcance.alcance !== "NacionalRegiones") return regiones;
-    // Solo regiones con cobertura: enteras o con algún municipio permitido.
+
     const conCiudades = new Set(
       alcance.zonas
         .filter((z) => z.tipo === "Ciudad")
@@ -111,7 +96,7 @@ export function DefinirEnvioStep({
   const ciudadesVisibles = useMemo(() => {
     const deLaRegion = ciudades.filter((c) => c.codigoRegion === regionSel);
     if (alcance.alcance !== "NacionalRegiones" || regionCompleta) {
-      return deLaRegion; // Región completa: cualquier municipio suyo.
+      return deLaRegion;
     }
     return deLaRegion.filter((c) =>
       zonasCiudad.has(`${regionSel}:${c.nombre}`),

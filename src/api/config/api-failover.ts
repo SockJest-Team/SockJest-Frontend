@@ -22,7 +22,8 @@ export function getUrlApi(): string {
 }
 
 export function getUrlWs(): string {
-  return modo === "principal" ? WS_PRINCIPAL : WS_RESPALDO;
+  const base = modo === "principal" ? WS_PRINCIPAL : WS_RESPALDO;
+  return base.endsWith("/") ? base : `${base}/`;
 }
 
 export function getModo(): Modo {

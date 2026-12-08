@@ -100,7 +100,6 @@ export function VendedoresView() {
           ))}
         </div>
 
-        {/* Sentinel para infinite scroll */}
         <div ref={sentinelRef} className="py-8">
           {isFetchingNextPage && (
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">

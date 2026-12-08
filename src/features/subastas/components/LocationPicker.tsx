@@ -1,29 +1,5 @@
 "use client";
 
-/**
- * LocationPicker — selector de ubicación de envío para la creación de subastas.
- *
- * Tres formas de fijar la ubicación, todas sincronizadas:
- *  1. Mapa: click o arrastre del pin → coordenadas exactas + geocodificación
- *     inversa (Nominatim/OSM) que completa país, región, ciudad y dirección.
- *  2. Listas mundiales: país (250, con banderas) → región/departamento →
- *     ciudad/municipio. Cada selección vuela el mapa a esa ubicación.
- *  3. GPS: botón "Usar mi ubicación" (pide permiso al navegador; funciona
- *     en localhost y en producción HTTPS).
- *
- * Datos: JSON estático offline generado desde `country-state-city`
- * (GeoNames) en public/data/ubicaciones — países y regiones del mundo
- * completo y ~148.000 municipios, cargados lazy por país.
- *
- * Es un componente controlado: `value`/`onChange` lo conecta react-hook-form
- * vía <Controller>. No conoce TanStack Query ni Zustand (regla de features).
- *
- * Nominatim (política de uso de OSM): máximo 1 petición/segundo y User-Agent
- * o Referer identificable — el navegador envía Referer solo. Aquí se hace
- * throttle de 1.1s entre consultas y solo al fijar un punto (nunca en cada
- * movimiento del ratón).
- */
-
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { Crosshair, Loader2, MapPin } from "lucide-react";
@@ -57,7 +33,7 @@ const CLASES_INPUT =
 const CLASES_SELECT =
   "w-full bg-stone-50 border border-stone-200 px-3 py-3 text-stone-900 text-sm " +
   "focus:outline-none focus:border-stone-900 transition-colors rounded-none appearance-none cursor-pointer";
-const INTERVALO_MINIMO_MS = 1100; // política Nominatim: < 1 req/s
+const INTERVALO_MINIMO_MS = 1100;
 const ZOOM_CIUDAD = 12;
 const MAX_OPCIONES_CIUDAD = 500;
 
@@ -114,7 +90,6 @@ export function LocationPicker({ value, onChange, error }: PropsLocationPicker) 
     return () => abortRef.current?.abort();
   }, []);
 
-  // --- Datos del mundo: países al montar ---
   useEffect(() => {
     let vivo = true;
     cargarPaises()
@@ -125,8 +100,6 @@ export function LocationPicker({ value, onChange, error }: PropsLocationPicker) 
     };
   }, []);
 
-  // --- Sincroniza los dropdowns con value.pais (p.ej. tras un click en el
-  //     mapa que geocodificó un país) y carga sus regiones y ciudades ---
   useEffect(() => {
     if (!paises.length) return;
     const pais = buscarPaisPorNombre(paises, value?.pais);
@@ -162,7 +135,6 @@ export function LocationPicker({ value, onChange, error }: PropsLocationPicker) 
     setVuelo((v) => ({ centro, zoom, k: (v?.k ?? 0) + 1 }));
   }, []);
 
-  /** Geocodificación inversa con throttle + cancelación de la petición previa. */
   const geocodificar = useCallback(
     async (lat: number, lng: number) => {
       abortRef.current?.abort();
@@ -224,7 +196,6 @@ export function LocationPicker({ value, onChange, error }: PropsLocationPicker) 
     [actualizar, geocodificar, volarA],
   );
 
-  // --- Selecciones de los dropdowns: cada una vuela el mapa ---
   const cambiarPais = useCallback(
     (nombrePais: string) => {
       if (!nombrePais) {
@@ -265,7 +236,6 @@ export function LocationPicker({ value, onChange, error }: PropsLocationPicker) 
     [actualizar, regiones, volarA],
   );
 
-  /** Ciudades sugeridas: de la región elegida (o de todo el país), limitadas. */
   const ciudadesSugeridas = useMemo(() => {
     const base = regionActual
       ? ciudades.filter((c) => c.codigoRegion === regionActual.codigo)
@@ -286,7 +256,6 @@ export function LocationPicker({ value, onChange, error }: PropsLocationPicker) 
     [actualizar, ciudades, fijarPunto],
   );
 
-  // --- GPS: pedir la ubicación actual del usuario ---
   const usarMiUbicacion = useCallback(() => {
     if (!navigator.geolocation) {
       setEstadoGeo("no-disponible");
@@ -332,7 +301,7 @@ export function LocationPicker({ value, onChange, error }: PropsLocationPicker) 
 
   return (
     <div className="space-y-4 rounded-lg border border-stone-200 bg-white p-5">
-      {/* Encabezado */}
+
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="font-mono text-[10px] uppercase tracking-widest text-stone-500">
@@ -359,7 +328,6 @@ export function LocationPicker({ value, onChange, error }: PropsLocationPicker) 
         </button>
       </div>
 
-      {/* Mapa */}
       <div className="relative overflow-hidden rounded-lg border border-stone-200">
         <MapaLeaflet
           punto={hayPunto ? { lat: value!.latitud!, lng: value!.longitud! } : undefined}
@@ -373,11 +341,9 @@ export function LocationPicker({ value, onChange, error }: PropsLocationPicker) 
             {value!.latitud!.toFixed(5)}, {value!.longitud!.toFixed(5)}
           </div>
         )}
-        {/* La atribución de los tiles la pinta el control oficial de Leaflet
-            dentro del propio mapa (© OpenStreetMap / Esri). */}
+
       </div>
 
-      {/* Estados: GPS y geocodificación */}
       {estadoGeo === "denegado" && (
         <p className="border-l-2 border-red-400 bg-red-50 px-3 py-2 text-xs text-red-700">
           El navegador bloqueó la ubicación. Habilítala en el candado de la barra de
@@ -412,7 +378,6 @@ export function LocationPicker({ value, onChange, error }: PropsLocationPicker) 
         </p>
       )}
 
-      {/* Selección: país → región → municipio */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <Campo label="País">
           <select
@@ -525,7 +490,6 @@ export function LocationPicker({ value, onChange, error }: PropsLocationPicker) 
         </Campo>
       </div>
 
-      {/* Coordenadas: editables y consultables de nuevo */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Campo label="Latitud">
           <input

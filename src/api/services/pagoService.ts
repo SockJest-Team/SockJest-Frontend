@@ -12,20 +12,18 @@ export interface PagoResumen {
   fechaPago: string | null;
   referenciaPasarela: string | null;
   politicaEnvio: string;
-  pasarela: "Simulada" | "Stripe";
+  pasarela: "Interna" | "Stripe";
   modoPasarela: "test" | "live" | null;
 }
 
-/** Configuración pública de pasarelas (GET /pagos/config). */
 export interface ConfigPasarela {
-  simulada: boolean;
+  gatewayLocal: boolean;
   stripe: boolean;
   modo: "test" | "live" | null;
   publishableKey: string | null;
   moneda: string;
 }
 
-/** Intento de pago de Stripe (POST /pagos/:id/stripe/intento). */
 export interface IntentoStripe {
   clientSecret: string;
   publishableKey: string | null;
@@ -71,13 +69,11 @@ export const pagoService = {
     return data;
   },
 
-  /** ¿Qué pasarelas hay activas y en qué modo está Stripe? */
   getConfig: async (): Promise<ConfigPasarela> => {
     const { data } = await axiosClient.get<ConfigPasarela>("/pagos/config");
     return data;
   },
 
-  /** Crea (o reutiliza) el PaymentIntent de Stripe para este pago. */
   crearIntentoStripe: async (idPago: string): Promise<IntentoStripe> => {
     const { data } = await axiosClient.post<IntentoStripe>(
       `/pagos/${idPago}/stripe/intento`,
@@ -85,7 +81,6 @@ export const pagoService = {
     return data;
   },
 
-  /** Verifica en el backend el estado real del pago en Stripe. */
   verificarStripe: async (
     idPago: string,
   ): Promise<RespuestaVerificarStripe> => {

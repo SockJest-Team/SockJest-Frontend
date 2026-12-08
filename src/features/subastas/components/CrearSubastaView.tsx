@@ -94,8 +94,7 @@ export function CrearSubastaView() {
       ? {
           alcance: valoresWatch.alcanceEnvio.alcance ?? "NacionalTodo",
           pais: valoresWatch.alcanceEnvio.pais,
-          // useWatch devuelve DeepPartial; las zonas que mete el picker
-          // siempre traen tipo/codigo/nombre completos.
+
           zonas: (valoresWatch.alcanceEnvio.zonas ?? []) as ZonaEnvio[],
         }
       : undefined,
@@ -152,7 +151,6 @@ export function CrearSubastaView() {
           </p>
         </header>
 
-        {/* Barra de progreso */}
         <ol className="flex items-center gap-3 mb-8">
           {PASOS.map((nombre, i) => (
             <li
@@ -185,7 +183,6 @@ export function CrearSubastaView() {
           ))}
         </ol>
 
-        {/* Card blanca sobre fondo oscuro */}
         <motion.div
           key={paso}
           initial={{ opacity: 0, y: 10 }}
@@ -332,7 +329,6 @@ export function CrearSubastaView() {
                 )}
               </Campo>
 
-              {/* Alcance de envío: internacional / nacional / por regiones */}
               <Controller
                 control={control}
                 name="alcanceEnvio"

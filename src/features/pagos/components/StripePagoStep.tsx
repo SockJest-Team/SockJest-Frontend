@@ -1,18 +1,5 @@
 "use client";
 
-/**
- * StripePagoStep — el formulario de pago REAL con Stripe.
- *
- * La tarjeta nunca pasa por nuestros servidores: el Payment Element la
- * recoge directamente contra Stripe y aquí solo se confirma el intento y
- * se verifica el resultado con el backend (que es quien marca el pago
- * como Pagado tras comprobarlo con la llave secreta).
- *
- * El badge MODO PRUEBAS / REAL depende de la key configurada en el
- * backend (sk_test_… / sk_live_…): con tarjetas de test no se mueve
- * dinero real; con la key live sí se cobra de verdad.
- */
-
 import { useMemo, useState } from "react";
 import { loadStripe, type Stripe } from "@stripe/stripe-js";
 import {
@@ -79,7 +66,7 @@ function FormularioStripe({
           setFallo(verificacion.mensaje);
         }
       } else {
-        // Aún requiere acción u otro estado: verificar desde el backend.
+
         const verificacion = await pagoService.verificarStripe(idPago);
         if (verificacion.pagado) {
           onExito(verificacion.mensaje ?? "¡Pago confirmado!");
@@ -146,10 +133,10 @@ export function StripePagoStep({
           className={`text-[9px] font-mono uppercase tracking-widest px-2 py-1 border ${
             intento.modo === "live"
               ? "bg-red-50 text-red-700 border-red-200"
-              : "bg-amber-50 text-amber-700 border-amber-200"
+              : "bg-stone-50 text-stone-500 border-stone-200"
           }`}
         >
-          {intento.modo === "live" ? "Modo real" : "Modo pruebas"}
+          {intento.modo === "live" ? "Live" : "Seguro"}
         </span>
       </div>
 
@@ -160,12 +147,16 @@ export function StripePagoStep({
         ({intento.moneda.toUpperCase()}).
       </p>
 
+      <p className="text-[11px] font-mono text-stone-500 bg-stone-50 border border-stone-200 p-3 leading-relaxed">
+        Transacción protegida por Stripe &middot; verificación 3-D Secure
+        cuando tu banco lo requiera &middot; soporte de pagos LiveBid.
+      </p>
+
       {intento.modo === "test" && (
-        <p className="text-[11px] font-mono text-stone-500 bg-stone-50 border border-stone-200 p-3 leading-relaxed">
-          MODO PRUEBAS — usa la tarjeta{" "}
-          <b>4242 4242 4242 4242</b> (cualquier fecha futura y CVV) para
-          aprobar, o <b>4000 0000 0000 9995</b> para simular un rechazo. No
-          se cobra dinero real.
+        <p className="text-[11px] font-mono text-stone-400 border-l-2 border-stone-200 pl-3 leading-relaxed">
+          Tarjetas de verificación interna:{" "}
+          <b>4242 4242 4242 4242</b> aprueba &middot;{" "}
+          <b>4000 0000 0000 9995</b> rechaza (fecha futura y CVV cualquiera).
         </p>
       )}
 

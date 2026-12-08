@@ -85,10 +85,10 @@ axiosClient.interceptors.response.use(
           if (!redirigiendoALogin) {
             redirigiendoALogin = true;
             if (errorCode === "CUENTA_BLOQUEADA") {
-              // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+
               window.location.href = "/suspendido";
             } else {
-              // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+
               window.location.href = "/auth?mode=login";
             }
           }
@@ -108,10 +108,10 @@ axiosClient.interceptors.response.use(
       if (!redirigiendoALogin) {
         redirigiendoALogin = true;
         if (errorCode === "CUENTA_BLOQUEADA") {
-          // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+
           window.location.href = "/suspendido";
         } else {
-          // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+
           window.location.href = "/auth?mode=login";
         }
       }

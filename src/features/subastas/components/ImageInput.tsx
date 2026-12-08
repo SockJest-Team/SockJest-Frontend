@@ -133,7 +133,7 @@ export function ImageInput({
 
       {preview && (
         <div className="relative border border-stone-200 overflow-hidden">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {}
           <img
             src={preview}
             alt="Vista previa"

@@ -31,7 +31,7 @@ export function ConfirmacionModal({
     <AnimatePresence>
       {abierto && (
         <>
-          {/* Overlay */}
+
           <motion.div
             key="overlay"
             initial={{ opacity: 0 }}
@@ -41,7 +41,6 @@ export function ConfirmacionModal({
             className="fixed inset-0 bg-stone-900/50 z-40"
           />
 
-          {/* Modal */}
           <motion.div
             key="modal"
             initial={{ opacity: 0, y: 24, scale: 0.98 }}

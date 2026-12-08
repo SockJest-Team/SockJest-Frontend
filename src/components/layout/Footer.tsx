@@ -8,7 +8,7 @@ export function Footer() {
   return (
     <footer className="bg-stone-900 text-stone-300">
       <div className="max-w-7xl mx-auto px-6 py-14 grid grid-cols-1 md:grid-cols-3 gap-10">
-        {/* Columna 1: Información */}
+
         <div>
           <h3 className="text-white font-serif text-xl font-light leading-snug mb-6">
             Más información
@@ -43,7 +43,6 @@ export function Footer() {
           </div>
         </div>
 
-        {/* Columna 2: Ayuda y Newsletter */}
         <div>
           <h3 className="text-white font-mono text-xs uppercase tracking-widest mb-6">
             Ayuda
@@ -87,7 +86,6 @@ export function Footer() {
           </div>
         </div>
 
-        {/* Columna 3: Redes Sociales */}
         <div>
           <h3 className="text-white font-mono text-xs uppercase tracking-widest mb-6">
             Síguenos
