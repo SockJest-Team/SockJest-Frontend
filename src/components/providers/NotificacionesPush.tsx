@@ -7,7 +7,7 @@ import axios from "axios";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAuthStore } from "@/store/authStore";
-import { getUrlWs, suscribirModo } from "@/api/config/api-failover";
+import { getUrlApi, getUrlWs, suscribirModo } from "@/api/config/api-failover";
 
 interface EventoPush {
   tipo:
@@ -116,7 +116,7 @@ export function NotificacionesPush() {
         try {
           if (!refreshToken) return;
           const { data } = await axios.post(
-            `${process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000/api"}/auth/refresh`,
+            `${getUrlApi()}/auth/refresh`,
             { refresh_token: refreshToken },
           );
           useAuthStore
