@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { motion, AnimatePresence } from "motion/react";
 import { toast } from "sonner";
 import { axiosClient } from "@/api/config/axiosClient";
 import { ConfirmacionModal } from "@/components/ui/ConfirmacionModal";
@@ -17,6 +18,19 @@ interface UsuarioAdmin {
   roles: string[];
 }
 
+type EstadoUsuario = "Activo" | "Suspendido" | "Bloqueado";
+
+interface PeticionEstado {
+  id: string;
+  estado: EstadoUsuario;
+  motivo?: string;
+}
+
+interface AccionEstadoPendiente {
+  usuario: UsuarioAdmin;
+  tipo: "Suspendido" | "Bloqueado";
+}
+
 const COLOR_ROL: Record<string, string> = {
   Admin: "bg-stone-900 text-white",
   Subastador: "bg-blue-100 text-blue-700",
@@ -30,6 +44,9 @@ export default function AdminUsuariosPage() {
   const [usuarioAEliminar, setUsuarioAEliminar] = useState<UsuarioAdmin | null>(
     null,
   );
+  const [accionPendiente, setAccionPendiente] =
+    useState<AccionEstadoPendiente | null>(null);
+  const [motivo, setMotivo] = useState("");
 
   const { data, isPending } = useQuery({
     queryKey: ["admin", "usuarios"],
@@ -49,11 +66,49 @@ export default function AdminUsuariosPage() {
     onError: (e) => toast.error(obtenerMensajeError(e)),
   });
 
+  const cambiarEstado = useMutation({
+    mutationFn: (peticion: PeticionEstado) =>
+      axiosClient.patch(
+        `/usuarios/${peticion.id}/estado`,
+        peticion.motivo
+          ? { estado: peticion.estado, motivo: peticion.motivo }
+          : { estado: peticion.estado },
+      ),
+    onSuccess: (_datos, peticion) => {
+      if (peticion.estado === "Activo") {
+        toast.success("Usuario reactivado");
+      } else if (peticion.estado === "Bloqueado") {
+        toast.success("Usuario baneado");
+      } else {
+        toast.success("Usuario suspendido");
+      }
+      void queryClient.invalidateQueries({ queryKey: ["admin", "usuarios"] });
+    },
+    onError: (e) => toast.error(obtenerMensajeError(e)),
+  });
+
   const filtrados = (data ?? []).filter(
     (u) =>
       u.nombre.toLowerCase().includes(busqueda.toLowerCase()) ||
       u.correo.toLowerCase().includes(busqueda.toLowerCase()),
   );
+
+  const cerrarModalAccion = () => {
+    setAccionPendiente(null);
+    setMotivo("");
+  };
+
+  const confirmarAccionEstado = () => {
+    if (!accionPendiente || motivo.trim().length < 10) return;
+    cambiarEstado.mutate(
+      {
+        id: accionPendiente.usuario.id,
+        estado: accionPendiente.tipo,
+        motivo: motivo.trim(),
+      },
+      { onSettled: cerrarModalAccion },
+    );
+  };
 
   return (
     <div className="space-y-6">
@@ -98,20 +153,73 @@ export default function AdminUsuariosPage() {
               ))}
             </div>
 
-            <span className="text-[10px] font-mono uppercase tracking-widest text-green-700 shrink-0">
+            <span
+              className={`text-[10px] font-mono uppercase tracking-widest shrink-0 ${
+                u.estado === "Activo"
+                  ? "text-green-700"
+                  : u.estado === "Bloqueado"
+                    ? "text-red-700"
+                    : "text-amber-600"
+              }`}
+            >
               {u.estado}
             </span>
 
-            <button
-              onClick={() => setUsuarioAEliminar(u)}
-              disabled={eliminar.isPending}
-              className="px-4 py-2 border border-stone-300 text-stone-700 font-mono
-                         text-[9px] uppercase tracking-widest rounded-full
-                         hover:border-red-700 hover:text-red-700 transition-colors
-                         disabled:opacity-50 shrink-0"
-            >
-              Eliminar
-            </button>
+            <div className="flex flex-wrap gap-2 shrink-0">
+              {u.estado === "Activo" ? (
+                <>
+                  <button
+                    onClick={() => {
+                      setMotivo("");
+                      setAccionPendiente({ usuario: u, tipo: "Suspendido" });
+                    }}
+                    disabled={cambiarEstado.isPending}
+                    className="px-4 py-2 border border-stone-300 text-stone-700 font-mono
+                               text-[9px] uppercase tracking-widest rounded-full
+                               hover:border-amber-600 hover:text-amber-600 transition-colors
+                               disabled:opacity-50"
+                  >
+                    Suspender
+                  </button>
+                  <button
+                    onClick={() => {
+                      setMotivo("");
+                      setAccionPendiente({ usuario: u, tipo: "Bloqueado" });
+                    }}
+                    disabled={cambiarEstado.isPending}
+                    className="px-4 py-2 border border-stone-300 text-stone-700 font-mono
+                               text-[9px] uppercase tracking-widest rounded-full
+                               hover:border-red-700 hover:text-red-700 transition-colors
+                               disabled:opacity-50"
+                  >
+                    Banear
+                  </button>
+                  <button
+                    onClick={() => setUsuarioAEliminar(u)}
+                    disabled={eliminar.isPending}
+                    className="px-4 py-2 border border-stone-300 text-stone-700 font-mono
+                               text-[9px] uppercase tracking-widest rounded-full
+                               hover:border-red-700 hover:text-red-700 transition-colors
+                               disabled:opacity-50"
+                  >
+                    Eliminar
+                  </button>
+                </>
+              ) : (
+                <button
+                  onClick={() =>
+                    cambiarEstado.mutate({ id: u.id, estado: "Activo" })
+                  }
+                  disabled={cambiarEstado.isPending}
+                  className="px-4 py-2 border border-stone-300 text-stone-700 font-mono
+                             text-[9px] uppercase tracking-widest rounded-full
+                             hover:border-emerald-700 hover:text-emerald-700 transition-colors
+                             disabled:opacity-50"
+                >
+                  Reactivar
+                </button>
+              )}
+            </div>
           </div>
         ))}
 
@@ -123,7 +231,7 @@ export default function AdminUsuariosPage() {
       <ConfirmacionModal
         abierto={usuarioAEliminar !== null}
         titulo="¿Eliminar usuario?"
-        mensaje={`Se eliminará la cuenta de ${usuarioAEliminar?.nombre ?? ""} y perderá el acceso a la plataforma. Esta acción no se puede deshacer.`}
+        mensaje={`Se eliminará la cuenta de ${usuarioAEliminar?.nombre ?? ""} y perderá el acceso a la plataforma. El usuario quedará inactivo y sus datos se conservarán.`}
         confirmarTexto="Eliminar cuenta"
         cancelarTexto="Conservar"
         peligro
@@ -138,6 +246,89 @@ export default function AdminUsuariosPage() {
           }
         }}
       />
+
+      <AnimatePresence>
+        {accionPendiente && (
+          <>
+            <motion.div
+              key="overlay-estado"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => !cambiarEstado.isPending && cerrarModalAccion()}
+              className="fixed inset-0 bg-stone-900/50 z-40"
+            />
+            <motion.div
+              key="modal-estado"
+              initial={{ opacity: 0, y: 24, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 24, scale: 0.98 }}
+              transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+              className="fixed inset-x-4 top-[22vh] sm:inset-x-0 sm:mx-auto max-w-sm
+                         bg-white border border-stone-200 shadow-2xl z-50 p-8"
+            >
+              <h2 className="text-2xl font-serif font-light text-stone-900">
+                {accionPendiente.tipo === "Bloqueado"
+                  ? `¿Banear a ${accionPendiente.usuario.nombre}?`
+                  : `¿Suspender a ${accionPendiente.usuario.nombre}?`}
+              </h2>
+              <p className="text-sm text-stone-500 font-light mt-2 leading-relaxed">
+                {accionPendiente.tipo === "Bloqueado"
+                  ? "La cuenta dejará de poder iniciar sesión hasta que un administrador la reactive."
+                  : "La cuenta no podrá iniciar sesión mientras esté suspendida."}
+              </p>
+              <div className="mt-5">
+                <label className="block text-[10px] font-mono uppercase tracking-widest text-stone-500 mb-1.5">
+                  Motivo (mínimo 10 caracteres)
+                </label>
+                <textarea
+                  value={motivo}
+                  onChange={(e) => setMotivo(e.target.value)}
+                  rows={3}
+                  placeholder="Describe la razón que verá el usuario..."
+                  className="w-full bg-stone-50 border border-stone-200 px-3 py-2 text-sm
+                             text-stone-900 rounded-lg focus:outline-none
+                             focus:border-stone-900 resize-none"
+                  disabled={cambiarEstado.isPending}
+                />
+                {motivo.trim().length > 0 && motivo.trim().length < 10 ? (
+                  <p className="text-[10px] font-mono text-red-700 mt-1">
+                    Escribe al menos 10 caracteres.
+                  </p>
+                ) : null}
+              </div>
+              <div className="flex flex-col-reverse sm:flex-row gap-2 mt-6">
+                <button
+                  onClick={cerrarModalAccion}
+                  disabled={cambiarEstado.isPending}
+                  className="flex-1 py-3 border border-stone-300 text-stone-700 font-mono
+                             text-[10px] uppercase tracking-widest rounded-full
+                             hover:border-stone-900 hover:text-stone-900 transition-colors
+                             disabled:opacity-50 cursor-pointer"
+                >
+                  Cancelar
+                </button>
+                <button
+                  onClick={confirmarAccionEstado}
+                  disabled={
+                    cambiarEstado.isPending || motivo.trim().length < 10
+                  }
+                  className={`flex-1 py-3 text-white font-mono
+                              text-[10px] uppercase tracking-widest rounded-full
+                              transition-colors disabled:opacity-60 cursor-pointer
+                              ${
+                                accionPendiente.tipo === "Bloqueado"
+                                  ? "bg-red-700 hover:bg-red-800"
+                                  : "bg-stone-900 hover:bg-stone-800"
+                              }`}
+                >
+                  {cambiarEstado.isPending ? "Aplicando…" : "Confirmar"}
+                </button>
+              </div>
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

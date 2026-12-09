@@ -7,11 +7,28 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useAuthStore } from "@/store/authStore";
 import { toast } from "sonner";
 import { obtenerMensajeError } from "@/utils/helpers/error-messages";
-import { authService } from "@/api/services/authService";
+import { authService, type DetallesSuspension } from "@/api/services/authService";
 import { axiosClient } from "@/api/config/axiosClient";
 import { useQueryClient } from "@tanstack/react-query";
 import { supabase, supabaseEstaConfigurado } from "@/lib/supabaseCliente";
 import { RecuperarContrasenaModal } from "./RecuperarContrasenaModal";
+
+function guardarDetallesSuspension(detalles: DetallesSuspension | undefined) {
+  sessionStorage.setItem(
+    "suspension-detalles",
+    JSON.stringify(detalles ?? {}),
+  );
+}
+
+function suspensionPorBloqueo(e: unknown): DetallesSuspension | null {
+  const respuesta = (
+    e as {
+      response?: { data?: { code?: string; detalles?: DetallesSuspension } };
+    }
+  )?.response?.data;
+  if (respuesta?.code !== "CUENTA_BLOQUEADA") return null;
+  return respuesta?.detalles ?? {};
+}
 
 function AuthForm() {
   const searchParams = useSearchParams();
@@ -80,6 +97,9 @@ function AuthForm() {
 
         const { data: estado } = await axiosClient.post<{
           existe: boolean;
+          estado?: string;
+          motivo?: string | null;
+          fechaEstado?: string | null;
         }>(
           "/auth/verificar-oauth",
           {},
@@ -97,6 +117,16 @@ function AuthForm() {
               description: "Tu cuenta de Google está lista; falta un paso.",
             });
           }
+          return;
+        }
+
+        if (estado.estado) {
+          guardarDetallesSuspension({
+            estado: estado.estado,
+            motivo: estado.motivo ?? null,
+            fechaEstado: estado.fechaEstado ?? null,
+          });
+          router.push("/suspendido");
           return;
         }
 
@@ -131,6 +161,12 @@ function AuthForm() {
         toast.success("Sesión iniciada con Google");
         router.push("/");
       } catch (e) {
+        const detalles = suspensionPorBloqueo(e);
+        if (detalles) {
+          guardarDetallesSuspension(detalles);
+          router.push("/suspendido");
+          return;
+        }
         toast.error(obtenerMensajeError(e));
       } finally {
         if (vivo) setProcesandoGoogle(false);
@@ -255,6 +291,12 @@ function AuthForm() {
       toast.success(`¡Registro completado como ${rolGoogle}!`);
       router.push("/");
     } catch (e) {
+      const detalles = suspensionPorBloqueo(e);
+      if (detalles) {
+        guardarDetallesSuspension(detalles);
+        router.push("/suspendido");
+        return;
+      }
       toast.error(obtenerMensajeError(e));
     } finally {
       setRegistrandoConGoogle(false);
@@ -351,6 +393,12 @@ function AuthForm() {
       }
       router.push("/");
     } catch (err) {
+      const detalles = suspensionPorBloqueo(err);
+      if (detalles) {
+        guardarDetallesSuspension(detalles);
+        router.push("/suspendido");
+        return;
+      }
       toast.error(obtenerMensajeError(err));
     } finally {
       setLoading(false);
