@@ -21,4 +21,25 @@ export function useSincronizarPerfil() {
   useEffect(() => {
     if (data?.user) sincronizar(data.user);
   }, [data, sincronizar]);
+
+  useEffect(() => {
+    if (!data) return;
+    if (
+      typeof window !== "undefined" &&
+      window.location.pathname === "/suspendido"
+    ) {
+      return;
+    }
+    const estado = data.estado ?? data.user?.estado;
+    if (!estado || estado === "Activo") return;
+    sessionStorage.setItem(
+      "suspension-detalles",
+      JSON.stringify({
+        estado,
+        motivo: data.motivoEstado ?? data.user?.motivoEstado ?? null,
+        fechaEstado: data.fechaEstado ?? data.user?.fechaEstado ?? null,
+      }),
+    );
+    window.location.href = "/suspendido";
+  }, [data]);
 }

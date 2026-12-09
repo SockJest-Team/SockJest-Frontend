@@ -64,6 +64,9 @@ export async function verificarApiAlArrancar(): Promise<void> {
         if (renderVive) cambio("respaldo");
       }
     }
+  } else {
+    const principalVive = await ping(PRINCIPAL);
+    if (principalVive) cambio("principal");
   }
 }
 

@@ -5,6 +5,22 @@ export interface DatosUsuario {
   nombre: string;
   email: string;
   roles: string[];
+  estado?: string;
+  motivoEstado?: string | null;
+  fechaEstado?: string | null;
+}
+
+export interface DetallesSuspension {
+  estado?: string;
+  motivo?: string | null;
+  fechaEstado?: string | null;
+}
+
+export interface RespuestaMe {
+  user: DatosUsuario;
+  estado?: string;
+  motivoEstado?: string | null;
+  fechaEstado?: string | null;
 }
 
 export interface RespuestaLogin {
@@ -38,8 +54,8 @@ export const authService = {
     return data;
   },
 
-  me: async (): Promise<{ user: DatosUsuario }> => {
-    const { data } = await axiosClient.get<{ user: DatosUsuario }>("/auth/me");
+  me: async (): Promise<RespuestaMe> => {
+    const { data } = await axiosClient.get<RespuestaMe>("/auth/me");
     return data;
   },
 

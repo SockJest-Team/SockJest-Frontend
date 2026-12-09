@@ -4,7 +4,7 @@ import { useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { toast } from "sonner";
 import { axiosClient } from "@/api/config/axiosClient";
-import { supabase, supabaseEstaConfigurado } from "@/lib/supabaseCliente";
+import { supabaseEstaConfigurado } from "@/lib/supabaseCliente";
 import { obtenerMensajeError } from "@/utils/helpers/error-messages";
 
 interface PropsRecuperar {
@@ -69,27 +69,11 @@ export function RecuperarContrasenaModal({
     setEnviando(true);
     try {
 
-      const { data, error } = await supabase.auth.verifyOtp({
-        email: correo,
-        token: codigo.trim(),
-        type: "recovery",
+      await axiosClient.post("/auth/recuperar-contrasena/verificar", {
+        correo,
+        codigo: codigo.trim(),
+        nueva_contrasena: nuevaContrasena,
       });
-      if (error || !data.session) {
-        toast.error(
-          error?.message?.includes("expired")
-            ? "El código expiró. Pide uno nuevo."
-            : "Código incorrecto. Revísalo e intenta de nuevo.",
-        );
-        return;
-      }
-
-      const { error: errorCambio } = await supabase.auth.updateUser({
-        password: nuevaContrasena,
-      });
-      if (errorCambio) {
-        toast.error("No pudimos cambiar la contraseña. Inténtalo de nuevo.");
-        return;
-      }
 
       toast.success("Contraseña restablecida. Inicia sesión con la nueva.");
       cerrarYReiniciar();
